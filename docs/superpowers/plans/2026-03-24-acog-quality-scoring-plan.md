@@ -858,13 +858,15 @@ def test_leapfrog_adapter_name():
 
 def test_leapfrog_transform_row():
     adapter = LeapfrogAdapter()
-    # Simulate a row of Leapfrog data
+    # Simulate a row of Leapfrog data (includes breastfeeding for postpartum domain coverage)
     row = {
         "hospital_name": "Test Hospital",
         "cms_id": "220110",
         "state": "MA",
         "ntsv_csection_rate": 25.5,
         "episiotomy_rate": 3.2,
+        "breast_milk_feeding_rate": 85.0,
+        "unexpected_newborn_complications": 2.1,
     }
     records = adapter.transform_row(row)
     assert len(records) >= 1
@@ -969,6 +971,22 @@ LEAPFROG_METRICS = {
         "benchmark_value": 5.0,
         "benchmark_source": "Leapfrog target",
     },
+    "breast_milk_feeding_rate": {
+        "guideline_id": "TJC-PC-05",
+        "domain": "postpartum",
+        "metric_unit": "percent",
+        "data_tier": "T1",
+        "benchmark_value": 80.0,
+        "benchmark_source": "Joint Commission PC-05",
+    },
+    "unexpected_newborn_complications": {
+        "guideline_id": "TJC-PC-06",
+        "domain": "maternal_safety",
+        "metric_unit": "rate_per_1k",
+        "data_tier": "T1",
+        "benchmark_value": 2.0,
+        "benchmark_source": "Joint Commission PC-06",
+    },
 }
 
 
@@ -1007,16 +1025,16 @@ class LeapfrogAdapter(BaseAdapter):
     def _sample_data(self) -> list[dict]:
         """Sample MA hospital data based on publicly known Leapfrog ratings."""
         return [
-            {"hospital_name": "Brigham and Women's Hospital", "cms_id": "220110", "state": "MA", "ntsv_csection_rate": 24.5, "episiotomy_rate": 2.1},
-            {"hospital_name": "Massachusetts General Hospital", "cms_id": "220071", "state": "MA", "ntsv_csection_rate": 26.3, "episiotomy_rate": 3.5},
-            {"hospital_name": "Beth Israel Deaconess Medical Center", "cms_id": "220086", "state": "MA", "ntsv_csection_rate": 22.8, "episiotomy_rate": 1.8},
-            {"hospital_name": "Tufts Medical Center", "cms_id": "220116", "state": "MA", "ntsv_csection_rate": 28.1, "episiotomy_rate": 4.2},
-            {"hospital_name": "UMass Memorial Medical Center", "cms_id": "220163", "state": "MA", "ntsv_csection_rate": 25.9, "episiotomy_rate": 3.0},
-            {"hospital_name": "Baystate Medical Center", "cms_id": "220077", "state": "MA", "ntsv_csection_rate": 27.4, "episiotomy_rate": 3.8},
-            {"hospital_name": "South Shore Hospital", "cms_id": "220100", "state": "MA", "ntsv_csection_rate": 30.2, "episiotomy_rate": 5.1},
-            {"hospital_name": "Newton-Wellesley Hospital", "cms_id": "220101", "state": "MA", "ntsv_csection_rate": 23.1, "episiotomy_rate": 2.4},
-            {"hospital_name": "Winchester Hospital", "cms_id": "220109", "state": "MA", "ntsv_csection_rate": 29.5, "episiotomy_rate": 4.5},
-            {"hospital_name": "Mount Auburn Hospital", "cms_id": "220002", "state": "MA", "ntsv_csection_rate": 24.8, "episiotomy_rate": 2.9},
+            {"hospital_name": "Brigham and Women's Hospital", "cms_id": "220110", "state": "MA", "ntsv_csection_rate": 24.5, "episiotomy_rate": 2.1, "breast_milk_feeding_rate": 88.5, "unexpected_newborn_complications": 1.8},
+            {"hospital_name": "Massachusetts General Hospital", "cms_id": "220071", "state": "MA", "ntsv_csection_rate": 26.3, "episiotomy_rate": 3.5, "breast_milk_feeding_rate": 85.2, "unexpected_newborn_complications": 2.1},
+            {"hospital_name": "Beth Israel Deaconess Medical Center", "cms_id": "220086", "state": "MA", "ntsv_csection_rate": 22.8, "episiotomy_rate": 1.8, "breast_milk_feeding_rate": 90.1, "unexpected_newborn_complications": 1.5},
+            {"hospital_name": "Tufts Medical Center", "cms_id": "220116", "state": "MA", "ntsv_csection_rate": 28.1, "episiotomy_rate": 4.2, "breast_milk_feeding_rate": 78.3, "unexpected_newborn_complications": 2.8},
+            {"hospital_name": "UMass Memorial Medical Center", "cms_id": "220163", "state": "MA", "ntsv_csection_rate": 25.9, "episiotomy_rate": 3.0, "breast_milk_feeding_rate": 82.0, "unexpected_newborn_complications": 2.3},
+            {"hospital_name": "Baystate Medical Center", "cms_id": "220077", "state": "MA", "ntsv_csection_rate": 27.4, "episiotomy_rate": 3.8, "breast_milk_feeding_rate": 79.5, "unexpected_newborn_complications": 2.6},
+            {"hospital_name": "South Shore Hospital", "cms_id": "220100", "state": "MA", "ntsv_csection_rate": 30.2, "episiotomy_rate": 5.1, "breast_milk_feeding_rate": 75.0, "unexpected_newborn_complications": 3.1},
+            {"hospital_name": "Newton-Wellesley Hospital", "cms_id": "220101", "state": "MA", "ntsv_csection_rate": 23.1, "episiotomy_rate": 2.4, "breast_milk_feeding_rate": 87.8, "unexpected_newborn_complications": 1.9},
+            {"hospital_name": "Winchester Hospital", "cms_id": "220109", "state": "MA", "ntsv_csection_rate": 29.5, "episiotomy_rate": 4.5, "breast_milk_feeding_rate": 76.2, "unexpected_newborn_complications": 2.9},
+            {"hospital_name": "Mount Auburn Hospital", "cms_id": "220002", "state": "MA", "ntsv_csection_rate": 24.8, "episiotomy_rate": 2.9, "breast_milk_feeding_rate": 84.5, "unexpected_newborn_complications": 2.0},
         ]
 
     def transform_row(self, row: dict) -> list[MetricRecord]:
@@ -1112,8 +1130,13 @@ def test_cdc_wonder_transform_row():
         "prenatal_care_first_trimester_pct": 82.3,
     }
     records = adapter.transform_row(row)
-    assert len(records) >= 1
-    assert all(r.entity_type == "facility" or r.data_tier == "T2" for r in records)
+    # 3 metrics x 10 facilities = 30 records
+    assert len(records) == 30
+    assert all(r.entity_type == "facility" for r in records)
+    assert all(r.data_tier == "T2" for r in records)
+    # Check that records are distributed across facilities
+    facility_ids = {r.entity_id for r in records}
+    assert len(facility_ids) == 10
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -1252,6 +1275,21 @@ CDC_METRICS = {
 }
 
 
+# Known MA facilities with L&D — used to distribute state-level data
+MA_FACILITY_IDS = {
+    "220110": "Brigham and Women's Hospital",
+    "220071": "Massachusetts General Hospital",
+    "220086": "Beth Israel Deaconess Medical Center",
+    "220116": "Tufts Medical Center",
+    "220163": "UMass Memorial Medical Center",
+    "220077": "Baystate Medical Center",
+    "220100": "South Shore Hospital",
+    "220101": "Newton-Wellesley Hospital",
+    "220109": "Winchester Hospital",
+    "220002": "Mount Auburn Hospital",
+}
+
+
 class CDCWonderAdapter(BaseAdapter):
     name = "cdc_wonder"
 
@@ -1287,21 +1325,23 @@ class CDCWonderAdapter(BaseAdapter):
                 value = float(value)
             except (ValueError, TypeError):
                 continue
-            # CDC data is state-level, applied as T2 proxy to all facilities
-            records.append(MetricRecord(
-                entity_id=f"STATE-{row.get('state_fips', '25')}",
-                entity_type="facility",
-                entity_name=f"{row['state']} (state-level)",
-                guideline_id=config["guideline_id"],
-                domain=config["domain"],
-                metric_value=value,
-                metric_unit=config["metric_unit"],
-                data_tier=config["data_tier"],
-                data_source="cdc_wonder",
-                reporting_period=row.get("year", "2023"),
-                benchmark_value=config["benchmark_value"],
-                benchmark_source=config["benchmark_source"],
-            ))
+            # CDC data is state-level — distribute as T2 proxy to all known MA facilities
+            # so they get prenatal domain coverage for composite scoring
+            for facility_id, facility_name in MA_FACILITY_IDS.items():
+                records.append(MetricRecord(
+                    entity_id=facility_id,
+                    entity_type="facility",
+                    entity_name=facility_name,
+                    guideline_id=config["guideline_id"],
+                    domain=config["domain"],
+                    metric_value=value,
+                    metric_unit=config["metric_unit"],
+                    data_tier=config["data_tier"],
+                    data_source="cdc_wonder",
+                    reporting_period=row.get("year", "2023"),
+                    benchmark_value=config["benchmark_value"],
+                    benchmark_source=config["benchmark_source"],
+                ))
         return records
 ```
 
@@ -1563,8 +1603,8 @@ def test_load_guidelines_catalog():
 
 def test_link_providers_to_facilities():
     providers = [
-        {"npi": "111", "first_name": "Jane", "last_name": "Smith", "facility_cms_id": "220110"},
-        {"npi": "222", "first_name": "Bob", "last_name": "Jones", "facility_cms_id": "220071"},
+        {"npi": "111", "first_name": "Jane", "last_name": "Smith", "credential": "MD", "facility_cms_id": "220110"},
+        {"npi": "222", "first_name": "Bob", "last_name": "Jones", "credential": "DO", "facility_cms_id": "220071"},
     ]
     facility_scores = {
         "220110": [
@@ -1576,8 +1616,7 @@ def test_link_providers_to_facilities():
     # Jane Smith should inherit BWH's scores
     jane_records = [r for r in provider_records if r.entity_id == "111"]
     assert len(jane_records) == 1
-    assert jane_records[0].entity_name == "Jane Smith, "
-    # Verify it's marked as facility-derived in entity_type note
+    assert jane_records[0].entity_name == "Jane Smith, MD"
     assert jane_records[0].data_source == "leapfrog"
 
 
@@ -1703,21 +1742,22 @@ git commit -m "feat: transform layer with guidelines catalog loading and provide
 - Create: `.env` (template)
 - Create: `tests/test_push.py`
 
-- [ ] **Step 1: Create .env template**
+- [ ] **Step 1: Create .gitignore and .env.example**
 
-```
-# .env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_KEY=your-anon-key
-SQLITE_DB_PATH=data/acog_scores.db
-```
-
-Add `.env` to `.gitignore`:
+Create `.gitignore` first so `.env` is never committed:
 ```
 .env
 data/
 __pycache__/
 *.pyc
+```
+
+Then create `.env.example` (this IS committed as a template):
+```
+# .env.example — copy to .env and fill in values
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your-service-role-key  # Use service_role key for pipeline writes
+SQLITE_DB_PATH=data/acog_scores.db
 ```
 
 - [ ] **Step 2: Write failing tests**
@@ -1856,7 +1896,7 @@ Expected: All 2 tests PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pipeline/push.py tests/test_push.py .env .gitignore
+git add pipeline/push.py tests/test_push.py .env.example .gitignore
 git commit -m "feat: Supabase push layer with facility and provider formatting"
 ```
 
@@ -2113,6 +2153,7 @@ def test_cli_help():
     assert "score" in result.output
     assert "push" in result.output
     assert "run" in result.output
+    assert "export" in result.output
 
 
 def test_cli_run_with_test_db(tmp_path):
@@ -2218,15 +2259,12 @@ def transform(db_path):
     click.echo(f"Transform complete: {len(all_records)} total records ({len(new_records)} provider records added)")
 
 
-@cli.command()
-@click.option("--db-path", default=DEFAULT_DB_PATH)
-def score(db_path):
-    """Compute scores for all entities."""
-    conn = init_db(db_path)
+def score_all_entities(conn) -> int:
+    """Shared scoring logic used by both 'score' and 'run' commands.
+    Returns number of entities scored. Also inserts guideline_scores into DB."""
     catalog = load_guidelines_catalog()
     catalog_map = {g.guideline_id: g for g in catalog}
 
-    # Load all metric records
     cursor = conn.execute("SELECT * FROM metric_records")
     records_by_entity: dict[str, list] = {}
     for row in cursor.fetchall():
@@ -2238,7 +2276,6 @@ def score(db_path):
         entity_type = rows[0]["entity_type"]
         entity_name = rows[0]["entity_name"]
 
-        # Score each guideline
         guideline_scores_by_domain: dict[str, list] = {}
         for row in rows:
             config = catalog_map.get(row["guideline_id"])
@@ -2246,13 +2283,23 @@ def score(db_path):
                 continue
             raw = compute_raw_score(row["metric_value"], config)
             adjusted = apply_tier_multiplier(raw, row["data_tier"])
+            score_basis = "direct" if entity_type == "facility" else "facility-derived"
             guideline_scores_by_domain.setdefault(row["domain"], []).append({
                 "adjusted_score": adjusted,
                 "clinical_weight": config.clinical_weight,
                 "data_tier": row["data_tier"],
             })
+            # Insert per-guideline score
+            conn.execute(
+                """INSERT OR REPLACE INTO guideline_scores
+                   (entity_id, entity_type, guideline_id, domain, raw_score, adjusted_score,
+                    data_tier, score_basis, metric_value, benchmark_value)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (entity_id, entity_type, row["guideline_id"], row["domain"],
+                 round(raw, 1), round(adjusted, 1), row["data_tier"], score_basis,
+                 row["metric_value"], row.get("benchmark_value")),
+            )
 
-        # Compute domain scores
         domain_scores = {}
         for domain, g_scores in guideline_scores_by_domain.items():
             total = DOMAIN_GUIDELINE_COUNTS.get(domain, 10)
@@ -2260,7 +2307,6 @@ def score(db_path):
             if ds:
                 domain_scores[domain] = ds
 
-        # Compute composite
         composite, coverage = compute_composite_score(domain_scores, DOMAIN_WEIGHTS)
         score_basis = "direct" if entity_type == "facility" else "facility-derived"
 
@@ -2272,6 +2318,16 @@ def score(db_path):
         insert_entity_score(conn, entity)
         scored += 1
 
+    conn.commit()
+    return scored
+
+
+@cli.command()
+@click.option("--db-path", default=DEFAULT_DB_PATH)
+def score(db_path):
+    """Compute scores for all entities."""
+    conn = init_db(db_path)
+    scored = score_all_entities(conn)
     conn.close()
     click.echo(f"Scored {scored} entities")
 
@@ -2339,46 +2395,7 @@ def run(db_path, skip_push, do_snapshots):
 
     # Step 3: Score
     click.echo("Step 3: Scoring entities...")
-    catalog = load_guidelines_catalog()
-    catalog_map = {g.guideline_id: g for g in catalog}
-
-    cursor = conn.execute("SELECT * FROM metric_records")
-    records_by_entity: dict[str, list] = {}
-    for row in cursor.fetchall():
-        records_by_entity.setdefault(row["entity_id"], []).append(dict(row))
-
-    scored = 0
-    for entity_id, rows in records_by_entity.items():
-        entity_type = rows[0]["entity_type"]
-        entity_name = rows[0]["entity_name"]
-        guideline_scores_by_domain: dict[str, list] = {}
-        for row in rows:
-            config = catalog_map.get(row["guideline_id"])
-            if not config:
-                continue
-            raw = compute_raw_score(row["metric_value"], config)
-            adjusted = apply_tier_multiplier(raw, row["data_tier"])
-            guideline_scores_by_domain.setdefault(row["domain"], []).append({
-                "adjusted_score": adjusted, "clinical_weight": config.clinical_weight,
-                "data_tier": row["data_tier"],
-            })
-
-        domain_scores = {}
-        for domain, g_scores in guideline_scores_by_domain.items():
-            total = DOMAIN_GUIDELINE_COUNTS.get(domain, 10)
-            ds = compute_domain_score(domain, g_scores, total)
-            if ds:
-                domain_scores[domain] = ds
-
-        composite, coverage = compute_composite_score(domain_scores, DOMAIN_WEIGHTS)
-        score_basis = "direct" if entity_type == "facility" else "facility-derived"
-        entity = EntityScore(
-            entity_id=entity_id, entity_type=entity_type, entity_name=entity_name,
-            composite_score=composite, domain_scores=domain_scores,
-            coverage_pct=coverage, score_basis=score_basis,
-        )
-        insert_entity_score(conn, entity)
-        scored += 1
+    scored = score_all_entities(conn)
     click.echo(f"  Scored {scored} entities")
 
     # Export snapshots
@@ -2393,8 +2410,24 @@ def run(db_path, skip_push, do_snapshots):
     # Push
     if not skip_push:
         click.echo("Step 4: Pushing to Supabase...")
-        # (same push logic as push command)
-        click.echo("  Push complete")
+        facilities_data = get_all_facilities(conn)
+        facilities = [{"ccn": f["entity_id"], "npi": f["entity_id"], "name": f["entity_name"],
+                       "composite_score": f["composite_score"], "domain_scores": f["domain_scores"],
+                       "coverage_pct": f["coverage_pct"], "score_basis": f["score_basis"]}
+                      for f in facilities_data]
+        cursor = conn.execute("SELECT * FROM entity_scores WHERE entity_type = 'provider'")
+        providers_out = []
+        for row in cursor.fetchall():
+            r = dict(row)
+            r["domain_scores"] = json.loads(r["domain_scores"]) if isinstance(r["domain_scores"], str) else r["domain_scores"]
+            providers_out.append({"npi": r["entity_id"], "name": r["entity_name"], "specialty": "OB/GYN",
+                                  "composite_score": r["composite_score"], "domain_scores": r["domain_scores"],
+                                  "coverage_pct": r["coverage_pct"], "score_basis": r["score_basis"]})
+        # Also push guideline scores
+        gs_cursor = conn.execute("SELECT * FROM guideline_scores")
+        gs_rows = [dict(r) for r in gs_cursor.fetchall()]
+        push_to_supabase(facilities, providers_out, guideline_scores=gs_rows)
+        click.echo(f"  Pushed {len(facilities)} facilities, {len(providers_out)} providers, {len(gs_rows)} guideline scores")
     else:
         click.echo("  Skipping Supabase push")
 
@@ -2441,6 +2474,35 @@ def query(query_term, db_path):
         click.echo(f"  {label:25s} {ds['score']}/100  ({ds['guideline_count']} guidelines, {ds['t1']} T1, {ds['t2']} T2, {ds['t3']} T3)")
 
     conn.close()
+
+
+@cli.command()
+@click.argument("query_term")
+@click.option("--db-path", default=DEFAULT_DB_PATH)
+@click.option("--format", "fmt", type=click.Choice(["json", "csv"]), default="json")
+def export(query_term, db_path, fmt):
+    """Export a scorecard for an entity as JSON or CSV."""
+    conn = init_db(db_path)
+    result = get_entity_score(conn, query_term)
+    if not result:
+        cursor = conn.execute("SELECT * FROM entity_scores WHERE entity_name LIKE ?", (f"%{query_term}%",))
+        row = cursor.fetchone()
+        if row:
+            result = dict(row)
+            result["domain_scores"] = json.loads(result["domain_scores"]) if isinstance(result["domain_scores"], str) else result["domain_scores"]
+    conn.close()
+
+    if not result:
+        click.echo(f"No entity found matching '{query_term}'")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps(result, indent=2, default=str))
+    else:
+        # CSV: one row per domain
+        click.echo("entity_id,entity_name,domain,score,coverage_pct,t1,t2,t3")
+        for domain, ds in result["domain_scores"].items():
+            click.echo(f"{result['entity_id']},{result['entity_name']},{domain},{ds['score']},{ds['coverage_pct']},{ds['t1']},{ds['t2']},{ds['t3']}")
 
 
 if __name__ == "__main__":
@@ -2554,12 +2616,13 @@ CREATE POLICY "Public read practices" ON practices FOR SELECT USING (true);
 CREATE POLICY "Public read guideline_scores" ON guideline_scores FOR SELECT USING (true);
 CREATE POLICY "Public read guidelines_catalog" ON guidelines_catalog FOR SELECT USING (true);
 
--- Service role can write
-CREATE POLICY "Service write facilities" ON facilities FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Service write providers" ON providers FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Service write practices" ON practices FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Service write guideline_scores" ON guideline_scores FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Service write guidelines_catalog" ON guidelines_catalog FOR ALL USING (true) WITH CHECK (true);
+-- Service role can write (uses service_role key, NOT anon key)
+-- These policies allow writes only via the service_role JWT, not the anon key
+CREATE POLICY "Service write facilities" ON facilities FOR ALL USING (auth.role() = 'service_role');
+CREATE POLICY "Service write providers" ON providers FOR ALL USING (auth.role() = 'service_role');
+CREATE POLICY "Service write practices" ON practices FOR ALL USING (auth.role() = 'service_role');
+CREATE POLICY "Service write guideline_scores" ON guideline_scores FOR ALL USING (auth.role() = 'service_role');
+CREATE POLICY "Service write guidelines_catalog" ON guidelines_catalog FOR ALL USING (auth.role() = 'service_role');
 
 -- Indexes for common queries
 CREATE INDEX IF NOT EXISTS idx_providers_facility ON providers(facility_npi);
