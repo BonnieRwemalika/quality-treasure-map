@@ -67,7 +67,9 @@ Each guideline entry contains:
 **Equity & Mental Health:**
 - Committee Opinion #649 — Racial/Ethnic Disparities (stratified outcome reporting)
 - Committee Opinion #711 — Opioid Use Disorder in Pregnancy (SBIRT screening, MAT referral)
-- Committee Opinion #757 — Perinatal Depression (screening rate)
+- Committee Opinion #711 — Opioid Use Disorder in Pregnancy (SBIRT screening, MAT referral)
+
+**Note:** Committee Opinion #757 (Perinatal Depression Screening) is scored under **Postpartum Care** only, not duplicated across domains.
 
 ---
 
@@ -97,6 +99,35 @@ The weight multiplier means a T3 sub-score contributes less to the composite tha
 | **CDC WONDER** | Public, free | State/county-level | Preterm birth, birth weight, prenatal care |
 | **NPPES NPI Registry** | Public, free | Individual/organization | Provider-to-facility linking, specialty confirmation |
 | **Provider self-report** | Submitted | Individual/practice | Unmeasurable guidelines |
+
+### Guideline-to-Source Mapping
+
+| Guideline | Primary Source | Tier | Backup Source |
+|---|---|---|---|
+| NTSV C-section rate | Leapfrog | T1 | CMS Care Compare |
+| Episiotomy rate | Leapfrog | T1 | — |
+| VBAC attempt/success rate | CHIA case mix | T1 | CDC WONDER (state-level proxy, T2) |
+| 3rd/4th degree laceration rate | CHIA case mix | T1 | — |
+| Severe maternal morbidity | CMS Care Compare (PC-07) | T1 | — |
+| Exclusive breast milk feeding | Joint Commission (PC-05) | T1 | — |
+| Unexpected newborn complications | Joint Commission (PC-06) | T1 | — |
+| Prenatal care timeliness | HEDIS PPC | T1 | CDC WONDER (proxy, T2) |
+| Postpartum visit completion | HEDIS PPC | T1 | — |
+| Depression screening rate | HEDIS PRS-E | T1 | — |
+| Cervical cancer screening | HEDIS CCS | T1 | — |
+| Postpartum contraceptive care | HEDIS CCP | T1 | — |
+| GDM screening rate | CHIA case mix | T1 | Self-attestation (T3) |
+| Preeclampsia aspirin prophylaxis | CHIA case mix | T2 (proxy via Dx codes) | Self-attestation (T3) |
+| Antenatal corticosteroid rate | CHIA case mix | T1 | Self-attestation (T3) |
+| Hemorrhage protocol use | MPQC | T1 | Self-attestation (T3) |
+| VTE risk assessment | Self-attestation | T3 | — |
+| Severe HTN time-to-treatment | MPQC | T1 | Self-attestation (T3) |
+| QBL measurement rate | MPQC | T1 | Self-attestation (T3) |
+| Minimally invasive hysterectomy rate | CHIA case mix | T1 | Self-attestation (T3) |
+| Racial disparity stratification | Self-attestation | T3 | — |
+| Opioid screening (SBIRT) | Self-attestation | T3 | — |
+
+Guidelines not listed above default to T3 (self-attestation) until a data source is identified.
 
 ### Entity-Level Data Availability
 
@@ -134,7 +165,37 @@ Weighted average of tier-adjusted guideline scores within each domain:
 domain_score = sum(adjusted_score_i * clinical_weight_i) / sum(clinical_weight_i)
 ```
 
-Clinical weights reflect impact within the domain (e.g., NTSV C-section rate weighs more than episiotomy rate in Labor & Delivery).
+**Prototype simplification:** All clinical weights within a domain default to **1.0** (equal weight). This eliminates the need to research and justify ~45 individual weights before the deadline. Weights can be refined later with clinical advisor input.
+
+### Scoring Curves
+
+For threshold-based scoring, the formula is:
+
+```
+If metric_value <= target:
+    raw_score = 100
+Else:
+    raw_score = max(0, 100 - ((metric_value - target) / (worst - target)) * 100)
+```
+
+Where `target` is the ACOG benchmark and `worst` is the value at which the score hits 0. Each guideline's `target` and `worst` values are defined in the Guideline Scoring Parameters table (Appendix A).
+
+For percentile-based scoring:
+
+```
+raw_score = (1 - percentile_rank) * 100   (for "lower is better" metrics)
+raw_score = percentile_rank * 100          (for "higher is better" metrics)
+```
+
+The population for percentile calculation is all MA facilities with data for that metric.
+
+For binary scoring: Yes/compliant = 100, No = 0.
+
+### Missing Data Handling
+
+- A **domain score** is computed only if at least 2 guidelines within that domain have T1 or T2 data. Otherwise the domain is marked "insufficient data."
+- When a domain has insufficient data, its **weight is redistributed proportionally** to the scored domains for the composite calculation. Example: if Gynecologic Care (10%) has insufficient data, the remaining 5 domains' weights are scaled up proportionally to sum to 100%.
+- A **composite score** requires at least 3 domains with sufficient data. Otherwise the entity is marked "unscored."
 
 ### Composite ACOG Score
 
@@ -173,11 +234,11 @@ Python-based pipeline with three stages:
 
 One ingestion adapter per data source. Each handles the source's specific format and writes raw data to local storage.
 
-**Working by March 27:**
-- Leapfrog adapter — hospital survey results for MA
-- CMS Care Compare adapter — via API
-- CDC WONDER adapter — birth data API
-- NPPES adapter — NPI registry download for MA OB/GYNs
+**Working by March 27 (4 adapters):**
+- Leapfrog adapter — hospital survey results for MA (quality data)
+- CMS Care Compare adapter — via API (quality data)
+- CDC WONDER adapter — birth data API (quality data)
+- NPPES adapter — NPI registry download for MA OB/GYNs (entity resolution, not quality data)
 
 **Stubbed (schema defined, sample data):**
 - CHIA case mix adapter
@@ -222,6 +283,18 @@ Facility (hospital)
 4. Compute composite score
 5. Attach coverage transparency metadata
 
+### Entity Resolution via NPPES
+
+NPPES is used to link providers to facilities, not to score quality. The matching logic:
+
+1. Download NPPES monthly data dissemination file, filter to MA + taxonomy codes for OB/GYN (207V00000X, 207VG0400X, 207VX0201X)
+2. For individual providers (NPI Type 1): extract practice address and organization NPI affiliation
+3. Match organization NPI to facility CCN using CMS Provider of Services file (crosswalk from NPI to CCN)
+4. For the prototype, use **address matching** as fallback when NPI affiliation is missing — match provider practice address to facility address
+5. Unresolved providers are flagged for manual review
+
+**Prototype simplification:** Focus entity resolution on the ~70 MA hospitals with L&D units and their affiliated OB/GYN providers. Practice-level grouping is a stretch goal — for the prototype, providers are linked directly to facilities.
+
 ### Score Inheritance Rules
 
 1. **Facility scores** — computed directly from source data (most complete)
@@ -259,7 +332,18 @@ Published scores that the marketplace can query directly.
 | **practices** | `npi`, `name`, `facility_npi`, `composite_score`, `domain_scores` (JSONB), `provider_count`, `coverage_pct`, `last_scored_at` |
 | **facilities** | `ccn`, `npi`, `name`, `composite_score`, `domain_scores` (JSONB), `coverage_pct`, `last_scored_at` |
 | **guideline_scores** | `entity_id`, `entity_type`, `guideline_id`, `domain`, `raw_score`, `adjusted_score`, `data_tier`, `score_basis`, `metric_value`, `benchmark_value` |
-| **guidelines_catalog** | `guideline_id`, `domain`, `acog_document`, `metric_name`, `metric_unit`, `scoring_method`, `benchmark_value`, `data_tier`, `data_source`, `applies_to` |
+| **guidelines_catalog** | `guideline_id`, `domain`, `acog_document`, `metric_name`, `metric_unit`, `scoring_method`, `benchmark_value`, `worst_value`, `clinical_weight`, `data_tier`, `data_source`, `applies_to` |
+
+**`domain_scores` JSONB structure:**
+```json
+{
+  "labor_delivery": {"score": 82, "coverage_pct": 70, "guideline_count": 7, "t1": 5, "t2": 1, "t3": 1},
+  "prenatal": {"score": 75, "coverage_pct": 60, "guideline_count": 6, "t1": 3, "t2": 2, "t3": 1},
+  ...
+}
+```
+
+**Reporting period alignment:** Different sources report on different cadences (Leapfrog: annual, CMS: calendar year, HEDIS: annual). The system uses the most recent available data from each source and stores the `reporting_period` per metric record. No cross-source period alignment is enforced for the prototype — the `last_scored_at` timestamp on the entity reflects when scoring ran, not the data vintage.
 
 The pipeline's final step pushes scored data to Supabase via the Python client.
 
@@ -294,28 +378,134 @@ ACOG Composite Score: 78/100  (Coverage: 62%)
 
 ---
 
-## 7. Prototype Scope (March 27 Deadline)
+## 7. Process Walkthrough Web App
+
+A Next.js web application that visualizes the entire scoring pipeline as an interactive, step-by-step walkthrough. Inspired by the decision-tree format at the reference app.
+
+### Purpose
+
+Transparency and reproducibility. Employers, providers, and internal stakeholders can see exactly how a score is produced — what data goes in, how it's transformed, and how scores are calculated.
+
+### Layout
+
+- **Left sidebar:** Step navigation (Step 1: Collect, Step 2: Transform, Step 3: Score) with active state highlighting. When a step is open, the sidebar expands to show a "How to Reproduce" panel with:
+  - Why the step exists
+  - What data sources feed into it
+  - Column definitions for every dataset used
+  - The logic/formulas applied
+  - Links to raw data sources
+- **Main content area:** Interactive view of the step's data and output
+
+### Step 1: Collect (Data Ingestion)
+
+**Main area displays:**
+- Cards for each data source (Leapfrog, CMS, CDC WONDER, NPPES, plus stubbed sources grayed out)
+- Each card shows: source name, data type, coverage level, number of records pulled, last fetched date
+- Click a card to see the raw dataset preview (first 20 rows) with column descriptions
+
+**Sidebar "How to Reproduce" shows:**
+- Why: "Raw data must be collected from public health data sources before scoring"
+- For each source: URL, access method (API/download/request), update frequency
+- Column definitions for each dataset (e.g., Leapfrog: `hospital_name`, `state`, `ntsv_csection_rate`, `episiotomy_rate`, etc.)
+- Code snippet or command to reproduce the collection
+
+### Step 2: Transform (Normalization)
+
+**Main area displays:**
+- Entity model visualization: Facilities → Practices → Providers hierarchy
+- Metric records table: the standardized format with entity, guideline, metric value, tier, source
+- Filter by entity, domain, or data tier
+- Before/after view: raw source columns → standardized metric record
+
+**Sidebar "How to Reproduce" shows:**
+- Why: "Different sources use different formats. This step normalizes everything into a common entity/metric model"
+- Entity resolution logic (how providers are linked to facilities)
+- Column mapping from each source to the standardized metric record format
+- Data tier assignment rules
+
+### Step 3: Score (Calculation)
+
+**Main area displays:**
+- Searchable provider/facility list with composite scores
+- Click an entity to drill down: composite → domain scores → individual guideline scores
+- Each guideline score shows: raw metric value, benchmark, scoring method, tier multiplier, adjusted score
+- Coverage transparency badges on every score
+- Visual score breakdown (bar chart or similar)
+
+**Sidebar "How to Reproduce" shows:**
+- Why: "Normalized metrics are scored against ACOG benchmarks and rolled up into domain and composite scores"
+- Scoring formulas (threshold-based, percentile-based, binary)
+- Domain weights table
+- Tier multiplier table
+- Missing data handling rules
+- Example calculation walkthrough for one entity
+
+### Additional Pages
+
+- **Provider/Practice Lookup:** Search by name or NPI, view full scorecard pulled from Supabase
+- **ACOG Guidelines Catalog:** Browsable list of all ~45 guidelines with ACOG document references, metrics, tiers, and data sources
+- **Data Sources:** Overview of all sources with availability status, freshness, and coverage
+
+### Tech Stack
+
+- **Next.js** (React) with App Router
+- **Tailwind CSS** for styling
+- **Supabase client** for querying scores directly from the output database
+- **Deployed to Vercel**
+
+---
+
+## 8. Prototype Scope (March 27 Deadline)
 
 ### In Scope
 
 | Deliverable | Description |
 |---|---|
-| ACOG guideline catalog | All ~45 guidelines documented with metric, tier, source, benchmark |
-| Scoring methodology | Formulas, weights, tier multipliers — fully defined and implemented |
-| 3 working data adapters | Leapfrog, CMS Care Compare, CDC WONDER — pulling real MA data |
-| NPPES adapter | Provider-to-facility linking for MA OB/GYNs |
+| ACOG guideline catalog | All ~45 guidelines documented with metric, tier, source, benchmark, scoring parameters |
+| Scoring methodology | Formulas, weights, tier multipliers, scoring curves — fully defined and implemented |
+| 3 working quality data adapters | Leapfrog, CMS Care Compare, CDC WONDER — pulling real MA data |
+| NPPES entity resolution adapter | Provider-to-facility linking for MA OB/GYNs |
 | Stubbed adapters | CHIA, HEDIS, MPQC, self-attestation — schema defined, sample data |
 | Scoring engine | Computes all scores from raw data through composite |
 | SQLite local database | Stores raw data, metrics, and intermediate scores |
 | Supabase output database | Providers, practices, facilities with scores — queryable by marketplace |
 | CLI tool | Run pipeline, query scores, export reports |
-| Entity resolution | NPPES-based facility/provider linking for MA OB/GYNs |
+| Process walkthrough web app | Next.js app showing Step 1/2/3 with datasets, sidebar explanations, and score lookup. Deployed to Vercel |
 
 ### Out of Scope
 
-- Web UI or dashboard
 - The other 4 scoring metrics (peer comparison, volume/adequacy, billing quality, peer diversity)
 - States other than Massachusetts
 - Specialties other than OB/GYN
 - Automated data refresh scheduling
 - User authentication or access control
+- Practice-level entity grouping (stretch goal — prototype links providers directly to facilities)
+
+---
+
+## Appendix A: Guideline Scoring Parameters (Representative Sample)
+
+Full parameters for all ~45 guidelines will be defined in a `guidelines_catalog.json` config file. Below is a representative sample:
+
+| Guideline ID | Metric | Scoring Method | Target | Worst | Direction |
+|---|---|---|---|---|---|
+| ACOG-OCC-1 | NTSV C-section rate (%) | Threshold | 23.9 | 40.0 | Lower is better |
+| ACOG-PB-205 | VBAC attempt rate (%) | Threshold | 60.0 | 20.0 | Higher is better |
+| ACOG-PB-198 | 3rd/4th degree laceration rate (%) | Threshold | 3.0 | 8.0 | Lower is better |
+| ACOG-PB-190 | GDM screening rate (%) | Threshold | 95.0 | 70.0 | Higher is better |
+| ACOG-PB-222 | Aspirin prophylaxis rate (%) | Threshold | 90.0 | 50.0 | Higher is better |
+| ACOG-PB-183 | Hemorrhage protocol in place | Binary | — | — | Yes = 100 |
+| ACOG-CO-757 | Depression screening rate (%) | Threshold | 90.0 | 50.0 | Higher is better |
+| ACOG-CO-736 | Postpartum visit completion (%) | Threshold | 90.0 | 60.0 | Higher is better |
+| ACOG-PB-168 | Cervical cancer screening rate (%) | Threshold | 85.0 | 50.0 | Higher is better |
+| ACOG-CO-701 | Minimally invasive hysterectomy rate (%) | Threshold | 70.0 | 30.0 | Higher is better |
+| CMS-PC-07 | Severe maternal morbidity rate (per 10k) | Percentile | — | — | Lower is better |
+| TJC-PC-06 | Unexpected newborn complications (per 1k) | Percentile | — | — | Lower is better |
+
+**Note on "Higher is better" threshold scoring:** The formula inverts:
+```
+If metric_value >= target:
+    raw_score = 100
+Else:
+    raw_score = max(0, 100 - ((target - metric_value) / (target - worst)) * 100)
+```
