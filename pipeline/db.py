@@ -1,0 +1,96 @@
+import json
+import sqlite3
+from pipeline.models import MetricRecord, EntityScore
+
+
+def init_db(db_path: str) -> sqlite3.Connection:
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS metric_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            entity_id TEXT NOT NULL,
+            entity_type TEXT NOT NULL,
+            entity_name TEXT NOT NULL,
+            guideline_id TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            metric_value REAL NOT NULL,
+            metric_unit TEXT NOT NULL,
+            data_tier TEXT NOT NULL,
+            data_source TEXT NOT NULL,
+            reporting_period TEXT NOT NULL,
+            benchmark_value REAL,
+            benchmark_source TEXT,
+            UNIQUE(entity_id, guideline_id)
+        );
+        CREATE TABLE IF NOT EXISTS entity_scores (
+            entity_id TEXT PRIMARY KEY,
+            entity_type TEXT NOT NULL,
+            entity_name TEXT NOT NULL,
+            composite_score REAL,
+            domain_scores TEXT NOT NULL,
+            coverage_pct REAL,
+            score_basis TEXT NOT NULL,
+            scored_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS guideline_scores (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            entity_id TEXT NOT NULL,
+            entity_type TEXT NOT NULL,
+            guideline_id TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            raw_score REAL NOT NULL,
+            adjusted_score REAL NOT NULL,
+            data_tier TEXT NOT NULL,
+            score_basis TEXT NOT NULL,
+            metric_value REAL NOT NULL,
+            benchmark_value REAL,
+            UNIQUE(entity_id, guideline_id)
+        );
+    """)
+    conn.commit()
+    return conn
+
+
+def insert_metric_records(conn, records):
+    conn.executemany(
+        """INSERT OR REPLACE INTO metric_records
+           (entity_id, entity_type, entity_name, guideline_id, domain,
+            metric_value, metric_unit, data_tier, data_source, reporting_period,
+            benchmark_value, benchmark_source)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        [(r.entity_id, r.entity_type, r.entity_name, r.guideline_id, r.domain,
+          r.metric_value, r.metric_unit, r.data_tier, r.data_source, r.reporting_period,
+          r.benchmark_value, r.benchmark_source) for r in records])
+    conn.commit()
+
+
+def insert_entity_score(conn, entity):
+    domain_json = json.dumps({d: ds.to_dict() for d, ds in entity.domain_scores.items()})
+    conn.execute(
+        """INSERT OR REPLACE INTO entity_scores
+           (entity_id, entity_type, entity_name, composite_score, domain_scores,
+            coverage_pct, score_basis) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (entity.entity_id, entity.entity_type, entity.entity_name,
+         entity.composite_score, domain_json, entity.coverage_pct, entity.score_basis))
+    conn.commit()
+
+
+def get_entity_score(conn, entity_id):
+    cursor = conn.execute("SELECT * FROM entity_scores WHERE entity_id = ?", (entity_id,))
+    row = cursor.fetchone()
+    if row is None:
+        return None
+    result = dict(row)
+    result["domain_scores"] = json.loads(result["domain_scores"])
+    return result
+
+
+def get_all_facilities(conn):
+    cursor = conn.execute("SELECT * FROM entity_scores WHERE entity_type = 'facility' ORDER BY composite_score DESC")
+    results = []
+    for row in cursor.fetchall():
+        r = dict(row)
+        r["domain_scores"] = json.loads(r["domain_scores"])
+        results.append(r)
+    return results
