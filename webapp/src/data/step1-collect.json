@@ -1,0 +1,214 @@
+{
+  "sources": [
+    {
+      "name": "leapfrog",
+      "record_count": 10,
+      "sample_rows": [
+        {
+          "hospital_name": "Brigham and Women's Hospital",
+          "cms_id": "220110",
+          "state": "MA",
+          "ntsv_csection_rate": 24.5,
+          "episiotomy_rate": 2.1,
+          "breast_milk_feeding_rate": 88.5,
+          "unexpected_newborn_complications": 1.8
+        },
+        {
+          "hospital_name": "Massachusetts General Hospital",
+          "cms_id": "220071",
+          "state": "MA",
+          "ntsv_csection_rate": 26.3,
+          "episiotomy_rate": 3.5,
+          "breast_milk_feeding_rate": 85.2,
+          "unexpected_newborn_complications": 2.1
+        },
+        {
+          "hospital_name": "Beth Israel Deaconess Medical Center",
+          "cms_id": "220086",
+          "state": "MA",
+          "ntsv_csection_rate": 22.8,
+          "episiotomy_rate": 1.8,
+          "breast_milk_feeding_rate": 90.1,
+          "unexpected_newborn_complications": 1.5
+        },
+        {
+          "hospital_name": "Tufts Medical Center",
+          "cms_id": "220116",
+          "state": "MA",
+          "ntsv_csection_rate": 28.1,
+          "episiotomy_rate": 4.2,
+          "breast_milk_feeding_rate": 78.3,
+          "unexpected_newborn_complications": 2.8
+        },
+        {
+          "hospital_name": "UMass Memorial Medical Center",
+          "cms_id": "220163",
+          "state": "MA",
+          "ntsv_csection_rate": 25.9,
+          "episiotomy_rate": 3.0,
+          "breast_milk_feeding_rate": 82.0,
+          "unexpected_newborn_complications": 2.3
+        },
+        {
+          "hospital_name": "Baystate Medical Center",
+          "cms_id": "220077",
+          "state": "MA",
+          "ntsv_csection_rate": 27.4,
+          "episiotomy_rate": 3.8,
+          "breast_milk_feeding_rate": 79.5,
+          "unexpected_newborn_complications": 2.6
+        },
+        {
+          "hospital_name": "South Shore Hospital",
+          "cms_id": "220100",
+          "state": "MA",
+          "ntsv_csection_rate": 30.2,
+          "episiotomy_rate": 5.1,
+          "breast_milk_feeding_rate": 75.0,
+          "unexpected_newborn_complications": 3.1
+        },
+        {
+          "hospital_name": "Newton-Wellesley Hospital",
+          "cms_id": "220101",
+          "state": "MA",
+          "ntsv_csection_rate": 23.1,
+          "episiotomy_rate": 2.4,
+          "breast_milk_feeding_rate": 87.8,
+          "unexpected_newborn_complications": 1.9
+        },
+        {
+          "hospital_name": "Winchester Hospital",
+          "cms_id": "220109",
+          "state": "MA",
+          "ntsv_csection_rate": 29.5,
+          "episiotomy_rate": 4.5,
+          "breast_milk_feeding_rate": 76.2,
+          "unexpected_newborn_complications": 2.9
+        },
+        {
+          "hospital_name": "Mount Auburn Hospital",
+          "cms_id": "220002",
+          "state": "MA",
+          "ntsv_csection_rate": 24.8,
+          "episiotomy_rate": 2.9,
+          "breast_milk_feeding_rate": 84.5,
+          "unexpected_newborn_complications": 2.0
+        }
+      ],
+      "columns": [
+        "hospital_name",
+        "cms_id",
+        "state",
+        "ntsv_csection_rate",
+        "episiotomy_rate",
+        "breast_milk_feeding_rate",
+        "unexpected_newborn_complications"
+      ]
+    },
+    {
+      "name": "cms_care_compare",
+      "record_count": 10,
+      "sample_rows": [
+        {
+          "facility_id": "220110",
+          "facility_name": "Brigham and Women's Hospital",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "10.2"
+        },
+        {
+          "facility_id": "220071",
+          "facility_name": "Massachusetts General Hospital",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "11.8"
+        },
+        {
+          "facility_id": "220086",
+          "facility_name": "Beth Israel Deaconess Medical Center",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "9.5"
+        },
+        {
+          "facility_id": "220116",
+          "facility_name": "Tufts Medical Center",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "13.1"
+        },
+        {
+          "facility_id": "220163",
+          "facility_name": "UMass Memorial Medical Center",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "12.4"
+        },
+        {
+          "facility_id": "220077",
+          "facility_name": "Baystate Medical Center",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "14.7"
+        },
+        {
+          "facility_id": "220100",
+          "facility_name": "South Shore Hospital",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "11.0"
+        },
+        {
+          "facility_id": "220101",
+          "facility_name": "Newton-Wellesley Hospital",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "8.9"
+        },
+        {
+          "facility_id": "220109",
+          "facility_name": "Winchester Hospital",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "15.3"
+        },
+        {
+          "facility_id": "220002",
+          "facility_name": "Mount Auburn Hospital",
+          "state": "MA",
+          "measure_id": "PC_07",
+          "score": "10.8"
+        }
+      ],
+      "columns": [
+        "facility_id",
+        "facility_name",
+        "state",
+        "measure_id",
+        "score"
+      ]
+    },
+    {
+      "name": "cdc_wonder",
+      "record_count": 1,
+      "sample_rows": [
+        {
+          "state": "Massachusetts",
+          "state_fips": "25",
+          "year": "2023",
+          "prenatal_care_first_trimester_pct": 83.5,
+          "preterm_birth_rate": 9.4,
+          "low_birthweight_rate": 7.2
+        }
+      ],
+      "columns": [
+        "state",
+        "state_fips",
+        "year",
+        "prenatal_care_first_trimester_pct",
+        "preterm_birth_rate",
+        "low_birthweight_rate"
+      ]
+    }
+  ]
+}

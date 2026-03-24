@@ -1,0 +1,352 @@
+[
+  {
+    "entity_id": "220101",
+    "entity_type": "facility",
+    "entity_name": "Newton-Wellesley Hospital",
+    "composite_score": 85.4,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 100.0,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 96.2,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220086",
+    "entity_type": "facility",
+    "entity_name": "Beth Israel Deaconess Medical Center",
+    "composite_score": 84.6,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 100.0,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 93.8,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220110",
+    "entity_type": "facility",
+    "entity_name": "Brigham and Women's Hospital",
+    "composite_score": 83.0,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 98.1,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 90.8,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220002",
+    "entity_type": "facility",
+    "entity_name": "Mount Auburn Hospital",
+    "composite_score": 81.8,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 97.2,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 88.3,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220071",
+    "entity_type": "facility",
+    "entity_name": "Massachusetts General Hospital",
+    "composite_score": 78.3,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 92.5,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 82.5,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220163",
+    "entity_type": "facility",
+    "entity_name": "UMass Memorial Medical Center",
+    "composite_score": 77.0,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 93.8,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 76.7,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220116",
+    "entity_type": "facility",
+    "entity_name": "Tufts Medical Center",
+    "composite_score": 70.9,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 87.0,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 65.4,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220077",
+    "entity_type": "facility",
+    "entity_name": "Baystate Medical Center",
+    "composite_score": 70.7,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 89.1,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 62.1,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220100",
+    "entity_type": "facility",
+    "entity_name": "South Shore Hospital",
+    "composite_score": 69.3,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 79.9,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 69.2,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  },
+  {
+    "entity_id": "220109",
+    "entity_type": "facility",
+    "entity_name": "Winchester Hospital",
+    "composite_score": 65.9,
+    "domain_scores": {
+      "labor_delivery": {
+        "score": 82.6,
+        "coverage_pct": 20.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "maternal_safety": {
+        "score": 54.6,
+        "coverage_pct": 25.0,
+        "guideline_count": 2,
+        "t1": 2,
+        "t2": 0,
+        "t3": 0
+      },
+      "prenatal": {
+        "score": 56.2,
+        "coverage_pct": 30.0,
+        "guideline_count": 3,
+        "t1": 0,
+        "t2": 3,
+        "t3": 0
+      }
+    },
+    "coverage_pct": 100.0,
+    "score_basis": "direct",
+    "scored_at": "2026-03-24 20:57:43"
+  }
+]
