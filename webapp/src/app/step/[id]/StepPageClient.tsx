@@ -14,21 +14,21 @@ interface Props {
 const STEPS = [
   {
     id: 1,
-    title: "Step 1: Find the Facts",
-    description: "We collect public report cards about each hospital from 5 different government websites.",
+    title: "Step 1: Collect the Data",
+    description: "Publicly available quality data is collected from 5 government and industry sources.",
     badge: "5 sources",
   },
   {
     id: 2,
-    title: "Step 2: Organize the Facts",
-    description: "We match each fact to the right hospital and the right ACOG rule, and label how trustworthy it is.",
+    title: "Step 2: Standardize and Map",
+    description: "Each data point is linked to the correct facility and mapped to the corresponding ACOG guideline.",
     badge: "160 records",
   },
   {
     id: 3,
-    title: "Step 3: Give the Grades",
-    description: "We compare each hospital's numbers to what ACOG says they should be and combine everything into one final score.",
-    badge: "10 hospitals graded",
+    title: "Step 3: Score Against Benchmarks",
+    description: "Each facility's metrics are compared to ACOG standards and rolled up into domain and composite scores.",
+    badge: "10 facilities scored",
   },
 ];
 

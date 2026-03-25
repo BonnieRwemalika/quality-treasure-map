@@ -31,45 +31,45 @@ export default function Step2Content() {
     <div>
       {/* Explanation section */}
       <div className="explain-section">
-        <h2>Step 2: Organize the Facts</h2>
+        <h2>Step 2: Standardize and Map the Data</h2>
         <p>
-          Different sources call things by different names and organize data differently. It is
-          like getting report cards from different schools — one might say &ldquo;A, B, C&rdquo;
-          and another might say &ldquo;90%, 80%, 70%.&rdquo; We need to put everything into
-          one standard format before we can compare.
+          Each data source uses different formats, naming conventions, and identifiers. Before we
+          can score anything, we need to normalize all of it into a single consistent structure.
+          This is the transformation step.
         </p>
 
-        <p>We need to do three things:</p>
+        <p>The transformation involves three operations:</p>
 
         <div className="explain-highlight">
-          <strong>1. Match each fact to the right hospital</strong> — We use hospital ID numbers
-          and addresses to connect the dots. Every hospital in America has a unique ID number
-          (called a CMS ID), so we can be sure we are talking about the same hospital even when
-          different sources name it differently.
+          <strong>1. Entity resolution — link data to the correct facility</strong> — Each
+          hospital has a unique CMS Certification Number (CCN). We use CCNs and address matching
+          to ensure that data from different sources is attributed to the correct facility, even
+          when sources use different naming conventions (e.g., &ldquo;BWH&rdquo; vs. &ldquo;Brigham
+          and Women&rsquo;s Hospital&rdquo;).
         </div>
 
         <div className="explain-highlight">
-          <strong>2. Match each fact to the right ACOG rule</strong> — For example, the
-          &ldquo;primary cesarean rate&rdquo; from the birth report matches ACOG&rsquo;s rule
-          about keeping C-sections (cesarean sections) low. We give each fact a guideline ID so
-          we know which rule it is evidence for.
+          <strong>2. Guideline mapping — connect each metric to an ACOG standard</strong> — Each
+          data point is mapped to the specific ACOG guideline it measures. For example, the
+          &ldquo;primary cesarean rate&rdquo; from the DPH birth report maps to ACOG Obstetric
+          Care Consensus #1, which sets the benchmark for NTSV (nulliparous, term, singleton,
+          vertex) cesarean delivery rates.
         </div>
 
         <div className="explain-highlight">
-          <strong>3. Label how trustworthy each fact is</strong> — Not all facts are equally
-          reliable. We use a 3-level system:
+          <strong>3. Evidence tier classification — rate the reliability of each data point</strong> — Not all data is equally reliable. We classify each metric into a confidence tier:
           <div style={{ marginTop: "0.6rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <span className="tier-badge T1">T1</span>
-              <span><strong>Tier 1</strong> — Measured directly (like a test score from the teacher)</span>
+              <span><strong>Tier 1 — Direct measurement</strong> from an audited source (e.g., DPH birth certificate data)</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <span className="tier-badge T2">T2</span>
-              <span><strong>Tier 2</strong> — A close estimate (like guessing a test score from homework grades)</span>
+              <span><strong>Tier 2 — Proxy measure</strong> that approximates the guideline (e.g., state-level data applied to facilities)</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <span className="tier-badge T3">T3</span>
-              <span><strong>Tier 3</strong> — The hospital told us themselves (like a student grading their own test)</span>
+              <span><strong>Tier 3 — Self-reported attestation</strong> from the facility (unverified)</span>
             </div>
           </div>
         </div>

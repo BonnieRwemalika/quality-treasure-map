@@ -9,11 +9,11 @@ interface Step1Data {
 }
 
 const SOURCE_WHAT_WE_LEARN: Record<string, string> = {
-  leapfrog: "We learn the C-section rate, episiotomy rate, and newborn safety numbers for hospitals across Massachusetts.",
-  cms_care_compare: "We learn about serious safety problems — called \"adverse events\" — that happened to moms during or after birth.",
-  cdc_wonder: "We learn how many babies in Massachusetts were born too early (premature) or too small.",
-  nppes: "We learn which baby doctors (OB/GYNs) work at which hospitals, so we can connect doctor records to hospital grades.",
-  masshealth: "We learn how well lower-income families were supported with prenatal checkups and postpartum (after-birth) visits.",
+  leapfrog: "Provides cesarean section rates, episiotomy rates, and newborn complication rates for Massachusetts hospitals.",
+  cms_care_compare: "Provides patient safety indicator (PSI) scores measuring serious adverse events during hospitalization.",
+  cdc_wonder: "Provides state-level birth outcome data including preterm birth rates and low birthweight rates.",
+  nppes: "Provides the OB/GYN provider registry — linking individual obstetricians and gynecologists to their affiliated facilities.",
+  masshealth: "Provides HEDIS quality measures from Medicaid managed care organizations, including prenatal and postpartum care rates.",
 };
 
 export default function Step1Content() {
@@ -24,43 +24,45 @@ export default function Step1Content() {
     <div>
       {/* Explanation section */}
       <div className="explain-section">
-        <h2>Step 1: Find the Facts</h2>
+        <h2>Step 1: Collect the Data</h2>
         <p>
-          Before we can grade a hospital, we need facts about how they do things. We get these
-          facts from public websites — just like how your school posts test scores online so
-          parents can see them.
+          Before we can score a facility, we need measurable data about their clinical performance.
+          All of the data we use is publicly available — published by government agencies, accreditation
+          organizations, and quality reporting programs.
         </p>
-        <p>We collect facts from 5 places:</p>
+        <p>We pull data from 5 sources:</p>
 
         <div className="explain-highlight">
-          <strong>MA Birth Report</strong> — The state government writes down what happens at
-          every birth in Massachusetts. This tells us how many C-sections each hospital does, how
-          many moms get prenatal checkups, and more. This is our best source because it covers
-          every single hospital.
+          <strong>MA Department of Public Health Birth Report</strong> — The Massachusetts DPH
+          publishes an annual report covering every birth in the state. It includes facility-level
+          cesarean delivery rates, VBAC (vaginal birth after cesarean) rates, prenatal care
+          adequacy, preterm birth rates, and low birthweight rates. This is our most comprehensive
+          source — it covers all 40+ maternity hospitals.
         </div>
 
         <div className="explain-highlight">
-          <strong>CMS Care Compare</strong> — The federal government tracks how safe each
-          hospital is. They count serious problems that happen to moms during birth.
-          CMS stands for Centers for Medicare and Medicaid Services — a big government agency.
+          <strong>CMS Care Compare</strong> — The Centers for Medicare & Medicaid Services (CMS)
+          publishes hospital-level patient safety indicators (PSIs), which measure rates of
+          serious complications including maternal morbidity.
         </div>
 
         <div className="explain-highlight">
-          <strong>CDC WONDER</strong> — The national health agency tracks things like how many
-          babies are born too early or too small. CDC stands for Centers for Disease Control and
-          Prevention. This data covers the whole state, not individual hospitals.
+          <strong>CDC WONDER</strong> — The Centers for Disease Control and Prevention (CDC)
+          provides state-level natality data including preterm birth rates and low birthweight
+          rates. Because this data is state-level rather than facility-level, it is classified
+          as Tier 2 (proxy) evidence.
         </div>
 
         <div className="explain-highlight">
-          <strong>NPPES Provider Registry</strong> — This is like a phone book for doctors. It
-          tells us which baby doctors (called OB/GYNs) work at which hospitals. NPPES stands for
-          National Plan and Provider Enumeration System.
+          <strong>NPPES NPI Registry</strong> — The National Plan and Provider Enumeration System
+          maintains the registry of all healthcare providers. We use it to identify OB/GYN
+          physicians in Massachusetts and link them to their affiliated facilities.
         </div>
 
         <div className="explain-highlight">
-          <strong>MassHealth Reports</strong> — Massachusetts health insurance for lower-income
-          families reports how well their partner hospitals do on prenatal (before birth)
-          checkups and postpartum (after birth) visits.
+          <strong>MassHealth EQR Reports</strong> — Massachusetts Medicaid (MassHealth) publishes
+          annual External Quality Review reports with HEDIS measures from managed care
+          organizations, including prenatal care timeliness and postpartum visit completion rates.
         </div>
       </div>
 

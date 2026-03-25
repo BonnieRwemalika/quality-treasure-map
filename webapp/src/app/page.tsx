@@ -4,7 +4,7 @@ const steps = [
   {
     id: 1,
     title: "Find the Facts",
-    description: "We collect public report cards about each hospital from 5 different government websites.",
+    description: "We collect publicly available quality data about each hospital from 5 government and industry sources.",
     badge: "5 sources",
     stepClass: "step-1",
     label: "01",
@@ -12,7 +12,7 @@ const steps = [
   {
     id: 2,
     title: "Organize the Facts",
-    description: "We match each fact to the right hospital and the right ACOG rule.",
+    description: "We standardize each data point, link it to the correct facility, and map it to the corresponding ACOG guideline.",
     badge: "160 records",
     stepClass: "step-2",
     label: "02",
@@ -20,7 +20,7 @@ const steps = [
   {
     id: 3,
     title: "Give the Grades",
-    description: "We compare each hospital's numbers to what ACOG says they should be.",
+    description: "We compare each facility's metrics against ACOG benchmarks to produce domain and composite scores.",
     badge: "10 hospitals graded",
     stepClass: "step-3",
     label: "03",
@@ -30,32 +30,32 @@ const steps = [
 const domains = [
   {
     title: "Labor & Delivery",
-    question: "Is the hospital careful about when they do C-sections?",
+    question: "Does the facility maintain appropriate cesarean section rates and support vaginal delivery when safe?",
     color: "var(--accent)",
   },
   {
     title: "Prenatal Care",
-    question: "Does the hospital check on moms early and often during pregnancy?",
+    question: "Does the facility provide timely prenatal screenings, including gestational diabetes and preeclampsia monitoring?",
     color: "var(--purple)",
   },
   {
     title: "Maternal Safety",
-    question: "Does the hospital have plans ready for emergencies?",
+    question: "Does the facility have hemorrhage protocols, VTE risk assessments, and hypertension response plans in place?",
     color: "var(--green)",
   },
   {
     title: "Postpartum Care",
-    question: "Does the hospital take care of moms after the baby is born?",
+    question: "Does the facility ensure timely postpartum visits, depression screening, and contraceptive counseling?",
     color: "var(--yellow)",
   },
   {
     title: "Gynecologic Care",
-    question: "Does the hospital do screenings and use safe surgery methods?",
+    question: "Does the facility maintain cervical cancer screening rates and prioritize minimally invasive surgical approaches?",
     color: "var(--orange)",
   },
   {
     title: "Equity & Mental Health",
-    question: "Does the hospital treat all patients fairly and check on mental health?",
+    question: "Does the facility track outcomes by race/ethnicity, screen for perinatal depression, and address implicit bias?",
     color: "var(--red)",
   },
 ];
@@ -66,24 +66,25 @@ export default function Home() {
       {/* Header */}
       <div className="page-header">
         <div className="region-badge">Massachusetts OB/GYN</div>
-        <h1 className="gradient-text">How We Grade Hospitals on Baby Care</h1>
-        <p>A plain-English guide to hospital quality scoring</p>
+        <h1 className="gradient-text">How We Score Hospital Quality for Obstetric Care</h1>
+        <p>A clear guide to measuring OB/GYN provider quality against ACOG clinical standards</p>
       </div>
 
       {/* Story intro */}
       <div className="explain-section" style={{ marginBottom: "2rem" }}>
         <p>
-          When you go to a hospital to have a baby, how do you know if that hospital is good at
-          taking care of you and your baby?
+          When a patient chooses a hospital for obstetric care, how can they tell whether that
+          facility delivers high-quality outcomes?
         </p>
         <p>
-          There is a group of doctors called <strong>ACOG</strong> (American College of
-          Obstetricians and Gynecologists) who wrote the rulebook for how baby care should work.
-          We use that rulebook to grade every hospital in Massachusetts — the same way a teacher
-          uses a rubric to grade a test.
+          <strong>ACOG</strong> (the American College of Obstetricians and Gynecologists) publishes
+          clinical guidelines that define the standard of care for obstetrics and gynecology. We
+          use those guidelines as a scoring rubric to evaluate every maternity hospital in
+          Massachusetts — comparing what each facility actually does against what ACOG says they
+          should do.
         </p>
         <p>
-          Here is how we do it, step by step:
+          Here is how the scoring process works, step by step:
         </p>
       </div>
 
@@ -131,11 +132,11 @@ export default function Home() {
       {/* Domain cards */}
       <div style={{ marginBottom: "2rem" }}>
         <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.4rem" }}>
-          What ACOG Rules Do We Check?
+          ACOG Clinical Domains We Evaluate
         </h2>
         <p style={{ color: "var(--muted)", fontSize: "0.88rem", marginBottom: "1rem" }}>
-          ACOG groups its rules into 6 subjects — kind of like the subjects you have in school.
-          Every hospital gets graded in each one.
+          ACOG organizes its clinical guidelines into 6 domains. Each facility is evaluated
+          across all domains where data is available.
         </p>
 
         <div className="domain-grid">

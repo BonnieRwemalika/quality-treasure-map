@@ -28,54 +28,54 @@ export default function Step3Content() {
     <div>
       {/* Explanation section */}
       <div className="explain-section">
-        <h2>Step 3: Give the Grades</h2>
+        <h2>Step 3: Score Against ACOG Benchmarks</h2>
         <p>
-          Now we compare each hospital&rsquo;s numbers to what ACOG says they <strong>should</strong>{" "}
-          be. It is like grading a test — every question has a right answer, and we check how
-          close each hospital came.
+          Each metric is compared to the ACOG-defined benchmark for that guideline. The result is
+          a score from 0 to 100, where 100 means the facility fully meets or exceeds the standard.
         </p>
 
         <div className="explain-example">
-          <strong>A real example of how grading works:</strong>
+          <strong>Scoring example — NTSV Cesarean Rate:</strong>
           <p style={{ marginTop: "0.5rem", marginBottom: "0.4rem" }}>
-            ACOG says a hospital&rsquo;s C-section rate for first-time moms should be 23.9% or
-            lower. Let&rsquo;s grade two hospitals:
+            ACOG Obstetric Care Consensus #1 recommends an NTSV cesarean rate of 23.9% or lower.
+            The scoring formula compares each facility&rsquo;s actual rate to this target:
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
             <div>
-              <strong>Hospital A:</strong> 20% C-section rate &rarr; That&rsquo;s below 23.9%
+              <strong>Facility A:</strong> 20.0% cesarean rate &rarr; at or below 23.9% target
               &rarr; <span style={{ color: "var(--green)", fontWeight: 700 }}>Score: 100/100</span>
             </div>
             <div>
-              <strong>Hospital B:</strong> 32% C-section rate &rarr; That&rsquo;s above 23.9%
-              &rarr; <span style={{ color: "var(--yellow)", fontWeight: 700 }}>Score: 50/100</span>
+              <strong>Facility B:</strong> 32.0% cesarean rate &rarr; above target, linear decay toward
+              40% worst case &rarr; <span style={{ color: "var(--yellow)", fontWeight: 700 }}>Score: 50/100</span>
             </div>
           </div>
         </div>
 
         <p style={{ marginTop: "1rem" }}>
-          <strong>How we handle different types of facts:</strong>
+          <strong>Evidence tier weighting:</strong> Scores are adjusted based on data reliability.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem", marginBottom: "0.8rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <span className="tier-badge T1">T1</span>
-            <span>Tier 1 facts count <strong>fully</strong> (multiplied by 1.0)</span>
+            <span>Direct measurement — counts at <strong>full weight</strong> (1.0x)</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <span className="tier-badge T2">T2</span>
-            <span>Tier 2 facts count <strong>75%</strong> (multiplied by 0.75) — because they are estimates</span>
+            <span>Proxy measure — counts at <strong>75% weight</strong> (0.75x)</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <span className="tier-badge T3">T3</span>
-            <span>Tier 3 facts count <strong>50%</strong> (multiplied by 0.5) — because the hospital graded itself</span>
+            <span>Self-reported — counts at <strong>50% weight</strong> (0.5x)</span>
           </div>
         </div>
 
         <div className="explain-highlight">
-          <strong>How we combine everything into one final grade:</strong>
+          <strong>Composite score calculation:</strong>
           <p style={{ marginTop: "0.4rem", marginBottom: "0.4rem" }}>
-            We group facts into 6 subjects (like classes in school), grade each subject, then
-            combine them into one final score with these weights:
+            Individual guideline scores are grouped into 6 clinical domains. Each domain score is
+            a weighted average of its guideline scores. The composite score is then calculated
+            using these domain weights:
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.2rem 1.5rem" }}>
             <div>Labor &amp; Delivery: <strong>25%</strong></div>
@@ -88,9 +88,9 @@ export default function Step3Content() {
         </div>
 
         <div className="explain-example" style={{ marginTop: "0.8rem" }}>
-          <strong>Important rule:</strong> A hospital needs grades in at least 3 subjects to get
-          a final score. If we do not have enough facts, we say &ldquo;not enough data&rdquo;
-          instead of guessing.
+          <strong>Minimum data threshold:</strong> A facility must have scored data in at least
+          3 of the 6 domains to receive a composite score. If insufficient data is available, the
+          facility is marked as &ldquo;insufficient data&rdquo; rather than producing a misleading score.
         </div>
       </div>
 
