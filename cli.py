@@ -23,8 +23,10 @@ from pipeline.db import (
     get_all_facilities,
     get_entity_score,
     init_db,
+    insert_affiliations,
     insert_entity_score,
     insert_metric_records,
+    upsert_state_status,
 )
 from pipeline.models import DomainScore, EntityScore
 from pipeline.scoring import (
@@ -318,13 +320,18 @@ def push(db_path):
 @click.option("--skip-push", is_flag=True, default=False, help="Skip pushing to Supabase")
 @click.option("--export-snapshots", is_flag=True, default=False, help="Export step snapshots")
 @click.option("--real-data", is_flag=True, default=False, help="Use real data adapters (DPH PDF, etc.)")
-def run(db_path, skip_push, export_snapshots, real_data):
+@click.option("--state", default="MA", show_default=True, help="State code (e.g. MA, TX) or ALL")
+@click.option("--national-only", is_flag=True, default=False, help="Only run national adapters")
+def run(db_path, skip_push, export_snapshots, real_data, state, national_only):
     """Full pipeline: collect → transform → score → (export) → (push)."""
     import os
     from pipeline.adapters.leapfrog import LeapfrogAdapter
     from pipeline.adapters.cms import CMSAdapter
     from pipeline.adapters.cdc_wonder import CDCWonderAdapter
     from pipeline.adapters.nppes import NPPESAdapter
+    from pipeline.states import get_state_adapter, list_active_states
+    from pipeline.entity_resolution import resolve_affiliations
+    from pipeline.provider_scoring import compute_provider_scores
 
     # Ensure DB directory exists
     db_dir = os.path.dirname(db_path)
@@ -333,7 +340,7 @@ def run(db_path, skip_push, export_snapshots, real_data):
 
     conn = init_db(db_path)
 
-    # --- Step 1: Collect ---
+    # --- Step 1: Collect national adapters ---
     click.echo("Step 1: Collecting data...")
     facility_adapters = [LeapfrogAdapter(), CMSAdapter(), CDCWonderAdapter()]
 
@@ -355,23 +362,111 @@ def run(db_path, skip_push, export_snapshots, real_data):
         facility_records.extend(records)
         click.echo(f"  [{adapter.name}] {len(records)} records")
 
+    # --- Step 1b: Run state adapter(s) ---
+    # State adapters return raw dicts (not MetricRecord objects) — collect
+    # separately so they don't pollute the MetricRecord-typed facility_records.
+    state_raw_records = []  # list[dict] from state parsers
+    state_adapters_run: list = []
+    if not national_only:
+        states_to_run = list_active_states() if state.upper() == "ALL" else [state.upper()]
+        for state_code in states_to_run:
+            try:
+                state_adapter = get_state_adapter(state_code)
+                s_records = state_adapter.run()
+                state_raw_records.extend(s_records)
+                state_adapters_run.append(state_adapter)
+                click.echo(f"  [{state_adapter.state_name}] {len(s_records)} state records")
+            except KeyError as e:
+                click.echo(f"  [WARNING] {e}")
+
     nppes = NPPESAdapter()
     providers = nppes.collect()
 
-    # --- Step 2: Transform ---
-    click.echo("Step 2: Transforming data...")
+    # --- Step 2: Entity resolution ---
+    click.echo("Step 2: Resolving entity affiliations...")
+    # Build facility list for entity resolution from MetricRecord facility_records
+    # (which have .entity_id attribute access).
+    facility_list = [
+        {"ccn": r.entity_id, "npi": r.entity_id, "name": r.entity_name,
+         "street": "", "city": "", "zip": ""}
+        for r in facility_records
+    ]
+    # Deduplicate by CCN
+    seen_ccns: set[str] = set()
+    unique_facilities = []
+    for f in facility_list:
+        if f["ccn"] not in seen_ccns:
+            seen_ccns.add(f["ccn"])
+            unique_facilities.append(f)
+
+    affiliations = resolve_affiliations(providers, unique_facilities)
+    insert_affiliations(conn, affiliations)
+    click.echo(f"  {len(affiliations)} affiliations resolved and stored")
+
+    # --- Step 3: Transform ---
+    click.echo("Step 3: Transforming data...")
     all_records = run_transform(facility_records, providers)
     insert_metric_records(conn, all_records)
     click.echo(f"  {len(all_records)} total metric records inserted")
 
-    # --- Step 3: Score ---
-    click.echo("Step 3: Scoring entities...")
+    # --- Step 4: Score facilities ---
+    click.echo("Step 4: Scoring facilities...")
     count = score_all_entities(conn)
     click.echo(f"  {count} entities scored")
 
-    # --- Step 4 (optional): Export snapshots ---
+    # --- Step 4b: Score providers ---
+    click.echo("Step 4b: Scoring providers...")
+    # Load facility scores from DB
+    from pipeline.models import EntityScore as _ES, DomainScore as _DS
+    facility_score_rows = conn.execute(
+        "SELECT * FROM entity_scores WHERE entity_type = 'facility'"
+    ).fetchall()
+    facility_scores: dict[str, _ES] = {}
+    for row in facility_score_rows:
+        r = dict(row)
+        ds_raw = json.loads(r["domain_scores"])
+        domain_scores = {
+            d: _DS(
+                domain=d,
+                score=v.get("score", 0.0),
+                coverage_pct=v.get("coverage_pct", 0.0),
+                guideline_count=v.get("guideline_count", 0),
+                t1_count=v.get("t1", 0),
+                t2_count=v.get("t2", 0),
+                t3_count=v.get("t3", 0),
+            )
+            for d, v in ds_raw.items()
+        }
+        facility_scores[r["entity_id"]] = _ES(
+            entity_id=r["entity_id"],
+            entity_type=r["entity_type"],
+            entity_name=r["entity_name"],
+            composite_score=r["composite_score"],
+            domain_scores=domain_scores,
+            coverage_pct=r["coverage_pct"],
+            score_basis=r["score_basis"],
+        )
+
+    provider_info = {p["npi"]: {"name": p.get("name", p["npi"])} for p in providers}
+    provider_scores = compute_provider_scores(affiliations, facility_scores, provider_info)
+    for p_score in provider_scores.values():
+        insert_entity_score(conn, p_score)
+    click.echo(f"  {len(provider_scores)} provider scores computed")
+
+    # Record state status in DB
+    for sa in state_adapters_run:
+        upsert_state_status(
+            conn,
+            state_code=sa.state_code,
+            state_name=sa.state_name,
+            status="active",
+            facility_count=len(unique_facilities),
+            provider_count=len(provider_scores),
+        )
+
+    # --- Step 5 (optional): Export snapshots ---
     if export_snapshots:
-        click.echo("Step 4: Exporting snapshots...")
+        click.echo("Step 5: Exporting snapshots...")
         from pipeline.snapshots import (
             export_step1_snapshot,
             export_step2_snapshot,
@@ -383,13 +478,19 @@ def run(db_path, skip_push, export_snapshots, real_data):
         export_reproduce_content("data/snapshots/reproduce.json")
         click.echo("  Snapshots written to data/snapshots/")
 
-    # --- Step 5 (optional): Push ---
+    # --- Step 6 (optional): Push ---
     if not skip_push:
-        click.echo("Step 5: Pushing to Supabase...")
-        from pipeline.push import format_facility_for_supabase, format_provider_for_supabase, push_to_supabase
+        click.echo("Step 6: Pushing to Supabase...")
+        from pipeline.push import (
+            format_facility_for_supabase,
+            format_provider_for_supabase,
+            push_to_supabase,
+            push_affiliations as _push_affiliations,
+            push_state_status as _push_state_status,
+        )
 
         all_rows = conn.execute("SELECT * FROM entity_scores").fetchall()
-        facilities = []
+        facilities_out = []
         providers_out = []
         for row in all_rows:
             r = dict(row)
@@ -420,12 +521,13 @@ def run(db_path, skip_push, export_snapshots, real_data):
             e.score_basis = r["score_basis"]
 
             if r["entity_type"] == "facility":
-                facilities.append(format_facility_for_supabase(e))
+                facilities_out.append(format_facility_for_supabase(e, state=state))
             else:
-                providers_out.append(format_provider_for_supabase(e))
+                providers_out.append(format_provider_for_supabase(e, state=state))
 
-        push_to_supabase(facilities, providers_out)
-        click.echo(f"  Pushed {len(facilities)} facilities and {len(providers_out)} providers")
+        push_to_supabase(facilities_out, providers_out)
+        _push_affiliations(affiliations)
+        click.echo(f"  Pushed {len(facilities_out)} facilities and {len(providers_out)} providers")
 
     conn.close()
     click.echo("Pipeline complete!")
@@ -541,6 +643,185 @@ def export(term, fmt, db_path):
                 }
             )
         click.echo(output.getvalue(), nl=False)
+
+
+# ---------------------------------------------------------------------------
+# add-state
+# ---------------------------------------------------------------------------
+
+
+@cli.command("add-state")
+@click.argument("state_code")
+def add_state(state_code):
+    """Scaffold a new state adapter folder."""
+    import os
+
+    code = state_code.strip().upper()
+    code_lower = code.lower()
+    base_dir = os.path.join(os.path.dirname(__file__), "pipeline", "states", code_lower)
+
+    if os.path.exists(base_dir):
+        click.echo(f"State adapter folder already exists: {base_dir}")
+        return
+
+    os.makedirs(base_dir, exist_ok=True)
+
+    # __init__.py
+    init_content = f'''"""
+{code} state adapter.
+
+Auto-generated scaffold. Implement the methods in this module.
+"""
+
+from pipeline.states.base import BaseStateAdapter
+from pipeline.states.{code_lower}.birth_report import {code}BirthReportParser
+from pipeline.states.{code_lower}.medicaid import {code}MedicaidParser
+
+
+class {code}Adapter(BaseStateAdapter):
+    """State adapter for {code}."""
+
+    state_code = "{code}"
+    state_name = "{code}"  # TODO: replace with full state name
+
+    def __init__(self, birth_report_path=None, medicaid_path=None):
+        self._birth_parser = {code}BirthReportParser(birth_report_path)
+        self._medicaid_parser = {code}MedicaidParser(medicaid_path)
+
+    def parse_birth_report(self):
+        return self._birth_parser.parse()
+
+    def parse_medicaid_data(self):
+        return self._medicaid_parser.parse()
+
+    def get_state_config(self):
+        import os, yaml
+        config_path = os.path.join(os.path.dirname(__file__), "config.yaml")
+        with open(config_path, "r", encoding="utf-8") as fh:
+            return yaml.safe_load(fh)
+
+    def get_facility_crosswalk(self):
+        return {{}}
+
+
+def get_adapter() -> {code}Adapter:
+    return {code}Adapter()
+'''
+
+    # config.yaml
+    config_content = f"""state_code: {code}
+state_name: {code}  # TODO: replace with full state name
+data_sources:
+  birth_report:
+    url: ""
+    description: "State birth report data"
+  medicaid:
+    url: ""
+    description: "State Medicaid/CHIP data"
+"""
+
+    # birth_report.py
+    birth_content = f'''"""
+{code} birth report parser — scaffold.
+Replace with real parsing logic.
+"""
+
+
+class {code}BirthReportParser:
+    def __init__(self, path=None):
+        self.path = path
+
+    def parse(self) -> list[dict]:
+        """Return raw birth report records. TODO: implement."""
+        return []
+'''
+
+    # medicaid.py
+    medicaid_content = f'''"""
+{code} Medicaid parser — scaffold.
+Replace with real parsing logic.
+"""
+
+
+class {code}MedicaidParser:
+    def __init__(self, path=None):
+        self.path = path
+
+    def parse(self) -> list[dict]:
+        """Return raw Medicaid records. TODO: implement."""
+        return []
+'''
+
+    files = {
+        "__init__.py": init_content,
+        "config.yaml": config_content,
+        "birth_report.py": birth_content,
+        "medicaid.py": medicaid_content,
+    }
+
+    for filename, content in files.items():
+        filepath = os.path.join(base_dir, filename)
+        with open(filepath, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        click.echo(f"  Created: {filepath}")
+
+    click.echo(f"State adapter scaffold created for {code} at {base_dir}")
+    click.echo(f"Next steps:")
+    click.echo(f"  1. Edit pipeline/states/{code_lower}/config.yaml — set state_name and data URLs")
+    click.echo(f"  2. Implement pipeline/states/{code_lower}/birth_report.py")
+    click.echo(f"  3. Implement pipeline/states/{code_lower}/medicaid.py")
+    click.echo(f"  4. Run: python cli.py run --state {code} --skip-push")
+
+
+# ---------------------------------------------------------------------------
+# state-status
+# ---------------------------------------------------------------------------
+
+
+@cli.command("state-status")
+@click.option("--db-path", default=DEFAULT_DB_PATH, show_default=True, help="SQLite DB path")
+def state_status(db_path):
+    """Show status of all state adapters."""
+    import os
+    from pipeline.states import list_active_states, get_state_adapter
+
+    active = list_active_states()
+    if not active:
+        click.echo("No state adapters registered.")
+        return
+
+    click.echo(f"\n{'STATE':<8} {'NAME':<30} {'STATUS':<12} {'FACILITIES':>12} {'PROVIDERS':>12}")
+    click.echo("-" * 78)
+
+    # Try to load DB counts if available
+    db_counts: dict[str, dict] = {}
+    try:
+        db_dir = os.path.dirname(db_path)
+        if (not db_dir or os.path.exists(db_dir)) and os.path.exists(db_path):
+            conn = init_db(db_path)
+            rows = conn.execute("SELECT * FROM state_adapters").fetchall()
+            for row in rows:
+                r = dict(row)
+                db_counts[r["state_code"]] = r
+            conn.close()
+    except Exception:
+        pass
+
+    for code in active:
+        try:
+            adapter = get_state_adapter(code)
+            name = adapter.state_name
+        except Exception:
+            name = code
+
+        db_row = db_counts.get(code, {})
+        status = db_row.get("adapter_status", "registered")
+        fac_count = db_row.get("facility_count", "-")
+        prov_count = db_row.get("provider_count", "-")
+
+        click.echo(f"{code:<8} {name:<30} {status:<12} {str(fac_count):>12} {str(prov_count):>12}")
+
+    click.echo()
 
 
 # ---------------------------------------------------------------------------
