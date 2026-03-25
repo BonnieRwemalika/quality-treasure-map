@@ -12,83 +12,65 @@ interface Step2Data {
   };
 }
 
-const TIER_COLORS: Record<string, string> = {
-  T1: "text-green-400",
-  T2: "text-yellow-400",
-  T3: "text-red-400",
-};
-
 export default function Step2Content() {
   const data = step2Data as Step2Data;
   const records = data.metric_records;
   const summary = data.entity_summary;
 
-  // Compute tier counts
   const tierCounts = records.reduce<Record<string, number>>((acc, r) => {
     acc[r.data_tier] = (acc[r.data_tier] ?? 0) + 1;
     return acc;
   }, {});
 
-  // Compute domain counts
   const domainCounts = records.reduce<Record<string, number>>((acc, r) => {
     acc[r.domain] = (acc[r.domain] ?? 0) + 1;
     return acc;
   }, {});
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* Summary stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-          <div className="text-2xl font-black text-white">{records.length}</div>
-          <div className="text-xs text-gray-400 mt-0.5">Metric Records</div>
+      <div className="stat-grid col-4" style={{ marginBottom: "1.5rem" }}>
+        <div className="stat-box">
+          <div className="stat-value" style={{ color: "var(--purple)" }}>{records.length}</div>
+          <div className="stat-label">Metric Records</div>
         </div>
-        <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-          <div className="text-2xl font-black text-white">{summary.facility_count}</div>
-          <div className="text-xs text-gray-400 mt-0.5">Facilities</div>
+        <div className="stat-box">
+          <div className="stat-value">{summary.facility_count}</div>
+          <div className="stat-label">Facilities</div>
         </div>
-        <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-          <div className="text-2xl font-black text-white">{summary.provider_count}</div>
-          <div className="text-xs text-gray-400 mt-0.5">Providers</div>
+        <div className="stat-box">
+          <div className="stat-value">{summary.provider_count}</div>
+          <div className="stat-label">Providers</div>
         </div>
-        <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-          <div className="text-2xl font-black text-white">{Object.keys(domainCounts).length}</div>
-          <div className="text-xs text-gray-400 mt-0.5">Clinical Domains</div>
+        <div className="stat-box">
+          <div className="stat-value">{Object.keys(domainCounts).length}</div>
+          <div className="stat-label">Clinical Domains</div>
         </div>
       </div>
 
       {/* Tier breakdown */}
-      <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">
-          Evidence Tier Breakdown
-        </h2>
-        <div className="flex gap-6">
+      <div className="inner-card" style={{ marginBottom: "1.25rem" }}>
+        <p className="section-title">Evidence Tier Breakdown</p>
+        <div style={{ display: "flex", gap: "1.5rem", alignItems: "center" }}>
           {Object.entries(tierCounts)
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([tier, count]) => (
-              <div key={tier} className="flex items-center gap-2">
-                <span
-                  className={`text-lg font-black ${TIER_COLORS[tier] ?? "text-gray-300"}`}
-                >
-                  {tier}
-                </span>
-                <span className="text-sm text-gray-300 font-medium">{count}</span>
-                <span className="text-xs text-gray-500">records</span>
+              <div key={tier} style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <span className={`tier-badge ${tier}`}>{tier}</span>
+                <span style={{ fontWeight: 700, fontSize: "1rem", color: "var(--text)" }}>{count}</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>records</span>
               </div>
             ))}
         </div>
-        <div className="mt-2 text-xs text-gray-500">
+        <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.6rem", marginBottom: 0 }}>
           T1 = direct clinical measure · T2 = proxy measure · T3 = state-level aggregate
-        </div>
+        </p>
       </div>
 
       {/* Metric records table */}
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">
-          Normalized Metric Records
-        </h2>
-        <MetricTable records={records} />
-      </div>
+      <p className="section-title">Normalized Metric Records</p>
+      <MetricTable records={records} />
     </div>
   );
 }

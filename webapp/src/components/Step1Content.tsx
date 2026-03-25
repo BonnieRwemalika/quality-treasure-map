@@ -14,34 +14,32 @@ export default function Step1Content() {
   const totalRecords = data.sources.reduce((sum, s) => sum + s.record_count, 0);
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* Summary stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-          <div className="text-2xl font-black text-white">{data.sources.length}</div>
-          <div className="text-xs text-gray-400 mt-0.5">Data Sources</div>
+      <div className="stat-grid" style={{ marginBottom: "1.5rem" }}>
+        <div className="stat-box">
+          <div className="stat-value" style={{ color: "var(--accent)" }}>
+            {data.sources.length}
+          </div>
+          <div className="stat-label">Data Sources</div>
         </div>
-        <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-          <div className="text-2xl font-black text-white">{totalRecords}</div>
-          <div className="text-xs text-gray-400 mt-0.5">Total Records</div>
+        <div className="stat-box">
+          <div className="stat-value">{totalRecords}</div>
+          <div className="stat-label">Total Records</div>
         </div>
-        <div className="rounded-lg bg-gray-900 border border-gray-800 p-4">
-          <div className="text-2xl font-black text-white">
+        <div className="stat-box">
+          <div className="stat-value">
             {data.sources.reduce((sum, s) => sum + s.columns.length, 0)}
           </div>
-          <div className="text-xs text-gray-400 mt-0.5">Total Columns</div>
+          <div className="stat-label">Total Columns</div>
         </div>
       </div>
 
       {/* Data source cards */}
-      <div className="space-y-4">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Data Sources
-        </h2>
-        {data.sources.map((source) => (
-          <DataSourceCard key={source.name} source={source} />
-        ))}
-      </div>
+      <p className="section-title">Data Sources</p>
+      {data.sources.map((source) => (
+        <DataSourceCard key={source.name} source={source} />
+      ))}
     </div>
   );
 }

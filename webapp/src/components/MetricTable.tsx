@@ -7,12 +7,6 @@ interface MetricTableProps {
   records: MetricRecord[];
 }
 
-const TIER_COLORS: Record<string, string> = {
-  T1: "bg-green-900 text-green-300",
-  T2: "bg-yellow-900 text-yellow-300",
-  T3: "bg-red-900 text-red-300",
-};
-
 const DOMAIN_LABELS: Record<string, string> = {
   labor_delivery: "Labor & Delivery",
   prenatal: "Prenatal",
@@ -28,17 +22,9 @@ export default function MetricTable({ records }: MetricTableProps) {
   const [tierFilter, setTierFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
 
-  const domains = useMemo(() => {
-    return Array.from(new Set(records.map((r) => r.domain))).sort();
-  }, [records]);
-
-  const tiers = useMemo(() => {
-    return Array.from(new Set(records.map((r) => r.data_tier))).sort();
-  }, [records]);
-
-  const types = useMemo(() => {
-    return Array.from(new Set(records.map((r) => r.entity_type))).sort();
-  }, [records]);
+  const domains = useMemo(() => Array.from(new Set(records.map((r) => r.domain))).sort(), [records]);
+  const tiers = useMemo(() => Array.from(new Set(records.map((r) => r.data_tier))).sort(), [records]);
+  const types = useMemo(() => Array.from(new Set(records.map((r) => r.entity_type))).sort(), [records]);
 
   const filtered = useMemo(() => {
     return records.filter((r) => {
@@ -61,106 +47,86 @@ export default function MetricTable({ records }: MetricTableProps) {
   const displayRows = filtered.slice(0, 100);
 
   return (
-    <div className="space-y-3">
+    <div>
       {/* Filters */}
-      <div className="flex flex-wrap gap-2">
+      <div className="filter-row">
         <input
           type="text"
           placeholder="Search entity, guideline, domain..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 min-w-48 rounded-lg bg-gray-800 border border-gray-700 text-sm text-gray-200 placeholder-gray-500 px-3 py-2 focus:outline-none focus:border-blue-500"
+          className="filter-input"
         />
         <select
           value={domainFilter}
           onChange={(e) => setDomainFilter(e.target.value)}
-          className="rounded-lg bg-gray-800 border border-gray-700 text-sm text-gray-200 px-3 py-2 focus:outline-none focus:border-blue-500"
+          className="filter-select"
         >
           <option value="all">All Domains</option>
           {domains.map((d) => (
-            <option key={d} value={d}>
-              {DOMAIN_LABELS[d] ?? d}
-            </option>
+            <option key={d} value={d}>{DOMAIN_LABELS[d] ?? d}</option>
           ))}
         </select>
         <select
           value={tierFilter}
           onChange={(e) => setTierFilter(e.target.value)}
-          className="rounded-lg bg-gray-800 border border-gray-700 text-sm text-gray-200 px-3 py-2 focus:outline-none focus:border-blue-500"
+          className="filter-select"
         >
           <option value="all">All Tiers</option>
-          {tiers.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
+          {tiers.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="rounded-lg bg-gray-800 border border-gray-700 text-sm text-gray-200 px-3 py-2 focus:outline-none focus:border-blue-500"
+          className="filter-select"
         >
           <option value="all">All Types</option>
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
+          {types.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
 
       {/* Count */}
-      <p className="text-xs text-gray-500">
+      <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginBottom: "0.5rem" }}>
         Showing {displayRows.length} of {filtered.length} records
         {filtered.length !== records.length && ` (filtered from ${records.length} total)`}
       </p>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-800">
-        <table className="w-full text-xs">
+      <div className="data-table-wrap">
+        <table className="data-table">
           <thead>
-            <tr className="bg-gray-900 border-b border-gray-700">
-              <th className="text-left py-2.5 px-3 font-medium text-gray-400">Entity</th>
-              <th className="text-left py-2.5 px-3 font-medium text-gray-400">Type</th>
-              <th className="text-left py-2.5 px-3 font-medium text-gray-400">Guideline</th>
-              <th className="text-left py-2.5 px-3 font-medium text-gray-400">Domain</th>
-              <th className="text-right py-2.5 px-3 font-medium text-gray-400">Value</th>
-              <th className="text-center py-2.5 px-3 font-medium text-gray-400">Tier</th>
-              <th className="text-left py-2.5 px-3 font-medium text-gray-400">Source</th>
+            <tr>
+              <th>Entity</th>
+              <th>Type</th>
+              <th>Guideline</th>
+              <th>Domain</th>
+              <th className="right">Value</th>
+              <th className="center">Tier</th>
+              <th>Source</th>
             </tr>
           </thead>
           <tbody>
             {displayRows.map((r, i) => (
-              <tr
-                key={i}
-                className={`border-b border-gray-800 ${
-                  i % 2 === 0 ? "bg-gray-950" : "bg-gray-900/50"
-                }`}
-              >
-                <td className="py-2 px-3 text-gray-200 font-medium max-w-48 truncate">
+              <tr key={i}>
+                <td style={{ maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {r.entity_name}
                 </td>
-                <td className="py-2 px-3 text-gray-400">{r.entity_type}</td>
-                <td className="py-2 px-3 text-blue-400 font-mono">{r.guideline_id}</td>
-                <td className="py-2 px-3 text-gray-300">
-                  {DOMAIN_LABELS[r.domain] ?? r.domain}
-                </td>
-                <td className="py-2 px-3 text-right text-gray-200">
+                <td className="muted">{r.entity_type}</td>
+                <td className="mono">{r.guideline_id}</td>
+                <td>{DOMAIN_LABELS[r.domain] ?? r.domain}</td>
+                <td className="right">
                   {typeof r.metric_value === "number"
                     ? r.metric_value.toFixed(1)
                     : r.metric_value}
                   {r.metric_unit === "percent" ? "%" : ` ${r.metric_unit}`}
                 </td>
-                <td className="py-2 px-3 text-center">
-                  <span
-                    className={`inline-block rounded px-1.5 py-0.5 text-xs font-bold ${
-                      TIER_COLORS[r.data_tier] ?? "bg-gray-800 text-gray-300"
-                    }`}
-                  >
-                    {r.data_tier}
-                  </span>
+                <td className="center">
+                  <span className={`tier-badge ${r.data_tier}`}>{r.data_tier}</span>
                 </td>
-                <td className="py-2 px-3 text-gray-500 max-w-40 truncate">
+                <td
+                  className="muted"
+                  style={{ maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis" }}
+                >
                   {r.data_source}
                 </td>
               </tr>
@@ -168,7 +134,14 @@ export default function MetricTable({ records }: MetricTableProps) {
           </tbody>
         </table>
         {filtered.length === 0 && (
-          <div className="py-8 text-center text-sm text-gray-500">
+          <div
+            style={{
+              padding: "2rem",
+              textAlign: "center",
+              fontSize: "0.85rem",
+              color: "var(--muted)",
+            }}
+          >
             No records match your filters.
           </div>
         )}
