@@ -17,7 +17,7 @@ def test_format_provider_for_supabase():
     entity = EntityScore(entity_id="1234567001", entity_type="provider",
         entity_name="Jane Smith, MD", composite_score=78.0,
         domain_scores={"labor_delivery": domain}, coverage_pct=62.0, score_basis="facility-derived")
-    result = format_provider_for_supabase(entity, facility_npi="220110")
+    result = format_provider_for_supabase(entity, state="MA")
     assert result["npi"] == "1234567001"
-    assert result["facility_npi"] == "220110"
+    assert result["state"] == "MA"
     assert result["score_basis"] == "facility-derived"

@@ -47,6 +47,21 @@ def init_db(db_path: str) -> sqlite3.Connection:
             benchmark_value REAL,
             UNIQUE(entity_id, guideline_id)
         );
+        CREATE TABLE IF NOT EXISTS provider_affiliations (
+            provider_npi TEXT NOT NULL,
+            facility_ccn TEXT NOT NULL,
+            affiliation_weight REAL DEFAULT 1.0,
+            source TEXT NOT NULL,
+            confidence REAL DEFAULT 0.5,
+            PRIMARY KEY (provider_npi, facility_ccn)
+        );
+        CREATE TABLE IF NOT EXISTS state_adapters (
+            state_code TEXT PRIMARY KEY,
+            state_name TEXT NOT NULL,
+            adapter_status TEXT NOT NULL DEFAULT 'planned',
+            facility_count INTEGER DEFAULT 0,
+            provider_count INTEGER DEFAULT 0
+        );
     """)
     conn.commit()
     return conn
@@ -94,3 +109,53 @@ def get_all_facilities(conn):
         r["domain_scores"] = json.loads(r["domain_scores"])
         results.append(r)
     return results
+
+
+def insert_affiliations(conn, affiliations: list[dict]) -> None:
+    """Upsert a list of affiliation dicts to the provider_affiliations table."""
+    conn.executemany(
+        """INSERT OR REPLACE INTO provider_affiliations
+           (provider_npi, facility_ccn, affiliation_weight, source, confidence)
+           VALUES (:provider_npi, :facility_ccn, :affiliation_weight, :source, :confidence)""",
+        [
+            {
+                "provider_npi": a["provider_npi"],
+                "facility_ccn": a["facility_ccn"],
+                "affiliation_weight": a.get("affiliation_weight", 1.0),
+                "source": a.get("source", "unknown"),
+                "confidence": a.get("confidence", 0.5),
+            }
+            for a in affiliations
+        ],
+    )
+    conn.commit()
+
+
+def get_affiliations(conn, provider_npi=None) -> list[dict]:
+    """Query affiliations, optionally filtered by provider NPI."""
+    if provider_npi is not None:
+        cursor = conn.execute(
+            "SELECT * FROM provider_affiliations WHERE provider_npi = ?",
+            (provider_npi,),
+        )
+    else:
+        cursor = conn.execute("SELECT * FROM provider_affiliations")
+    return [dict(row) for row in cursor.fetchall()]
+
+
+def upsert_state_status(
+    conn,
+    state_code: str,
+    state_name: str,
+    status: str,
+    facility_count: int,
+    provider_count: int,
+) -> None:
+    """Insert or replace a row in the state_adapters table."""
+    conn.execute(
+        """INSERT OR REPLACE INTO state_adapters
+           (state_code, state_name, adapter_status, facility_count, provider_count)
+           VALUES (?, ?, ?, ?, ?)""",
+        (state_code.upper(), state_name, status, facility_count, provider_count),
+    )
+    conn.commit()
