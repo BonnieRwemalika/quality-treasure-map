@@ -32,24 +32,12 @@ from pipeline.scoring import (
     compute_composite_score,
     compute_domain_score,
     compute_raw_score,
+    DOMAIN_WEIGHTS,
 )
 from pipeline.transform import load_guidelines_catalog, run_transform
 
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
-
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
-
-DOMAIN_WEIGHTS = {
-    "labor_delivery": 0.25,
-    "prenatal": 0.20,
-    "maternal_safety": 0.20,
-    "postpartum": 0.15,
-    "gynecologic": 0.10,
-    "equity_mental_health": 0.10,
-}
 
 DOMAIN_GUIDELINE_COUNTS = {
     "labor_delivery": 10,

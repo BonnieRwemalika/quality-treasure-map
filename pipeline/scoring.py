@@ -2,6 +2,15 @@ from pipeline.models import GuidelineConfig, DomainScore
 
 TIER_MULTIPLIERS = {"T1": 1.0, "T2": 0.75, "T3": 0.5}
 
+DOMAIN_WEIGHTS = {
+    "labor_delivery": 0.25,
+    "prenatal": 0.20,
+    "maternal_safety": 0.20,
+    "postpartum": 0.15,
+    "gynecologic": 0.10,
+    "equity_mental_health": 0.10,
+}
+
 
 def compute_raw_score(metric_value: float, config: GuidelineConfig) -> float:
     if config.scoring_method == "binary":
