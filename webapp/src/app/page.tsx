@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+
 const steps = [
   {
     id: 1,
@@ -146,6 +147,27 @@ export default function Home() {
               <p>{d.question}</p>
             </div>
           ))}
+        </div>
+
+        {/* Coverage dashboard link */}
+        <div style={{ marginTop: "1.25rem", textAlign: "center" }}>
+          <Link
+            href="/coverage"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              fontSize: "0.88rem",
+              color: "var(--accent)",
+              textDecoration: "none",
+              fontWeight: 500,
+            }}
+          >
+            View State Coverage Dashboard
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </Link>
         </div>
       </div>
 

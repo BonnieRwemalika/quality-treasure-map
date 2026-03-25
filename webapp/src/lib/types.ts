@@ -11,6 +11,7 @@ export interface Facility {
   ccn: string;
   npi: string;
   name: string;
+  state: string;
   composite_score: number | null;
   domain_scores: Record<string, DomainScore>;
   coverage_pct: number | null;
@@ -22,11 +23,29 @@ export interface Provider {
   npi: string;
   name: string;
   specialty: string;
-  facility_npi: string | null;
+  state: string;
   composite_score: number | null;
   domain_scores: Record<string, DomainScore>;
   score_basis: string;
   coverage_pct: number | null;
+}
+
+export interface StateAdapter {
+  state_code: string;
+  state_name: string;
+  adapter_status: "active" | "national_only" | "planned";
+  sources_available: string[];
+  facility_count: number;
+  provider_count: number;
+  last_run_at: string | null;
+}
+
+export interface ProviderAffiliation {
+  provider_npi: string;
+  facility_ccn: string;
+  affiliation_weight: number;
+  source: string;
+  confidence: number;
 }
 
 export interface MetricRecord {

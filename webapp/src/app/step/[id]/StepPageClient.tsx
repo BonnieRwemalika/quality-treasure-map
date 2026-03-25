@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Step1Content from "@/components/Step1Content";
 import Step2Content from "@/components/Step2Content";
 import Step3Content from "@/components/Step3Content";
+import StateSelector from "@/components/StateSelector";
 import { ReproduceContent, ReproduceStep } from "@/lib/types";
 
 interface Props {
@@ -205,6 +207,8 @@ function ReproduceColumn({ step, reproduceStep }: { step: number; reproduceStep:
 }
 
 export default function StepPageClient({ activeStep, reproduceContent }: Props) {
+  const [selectedState, setSelectedState] = useState("MA");
+
   return (
     <main className="page-container">
       {/* Back link */}
@@ -225,7 +229,10 @@ export default function StepPageClient({ activeStep, reproduceContent }: Props) 
 
       {/* Page header */}
       <div className="page-header" style={{ marginBottom: "2rem" }}>
-        <div className="region-badge">Massachusetts OB/GYN</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+          <div className="region-badge">OB/GYN Quality</div>
+          <StateSelector selected={selectedState} onChange={setSelectedState} />
+        </div>
         <h1 className="gradient-text">How We Grade Hospitals on Baby Care</h1>
         <p>Click a step below to see exactly how it works.</p>
       </div>
@@ -291,7 +298,7 @@ export default function StepPageClient({ activeStep, reproduceContent }: Props) 
                       <div style={{ minWidth: 0 }}>
                         {step.id === 1 && <Step1Content />}
                         {step.id === 2 && <Step2Content />}
-                        {step.id === 3 && <Step3Content />}
+                        {step.id === 3 && <Step3Content state={selectedState} />}
                       </div>
 
                       {/* Right: Reproduce Steps */}
