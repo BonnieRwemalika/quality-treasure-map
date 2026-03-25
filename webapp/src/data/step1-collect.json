@@ -209,6 +209,346 @@
         "preterm_birth_rate",
         "low_birthweight_rate"
       ]
+    },
+    {
+      "name": "dph_birth_report",
+      "record_count": 240,
+      "sample_rows": [
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Anna Jaques Hospital",
+          "entity_type": "facility",
+          "entity_name": "Anna Jaques Hospital",
+          "entity_location": null,
+          "measure_id": "dph_total_cesarean_rate",
+          "measure_name": "Total cesarean delivery rate",
+          "measure_value": 35.7,
+          "measure_unit": "percent",
+          "measure_denominator": 504,
+          "additional_data": {
+            "total_cesareans_n": 180
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Anna Jaques Hospital",
+          "entity_type": "facility",
+          "entity_name": "Anna Jaques Hospital",
+          "entity_location": null,
+          "measure_id": "dph_primary_cesarean_rate",
+          "measure_name": "Primary cesarean delivery rate",
+          "measure_value": 25.4,
+          "measure_unit": "percent",
+          "measure_denominator": 504,
+          "additional_data": {
+            "primary_cesareans_n": 107
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Anna Jaques Hospital",
+          "entity_type": "facility",
+          "entity_name": "Anna Jaques Hospital",
+          "entity_location": null,
+          "measure_id": "dph_vbac_rate",
+          "measure_name": "VBAC rate (among repeat cesarean candidates)",
+          "measure_value": 12.0,
+          "measure_unit": "percent",
+          "measure_denominator": 504,
+          "additional_data": {
+            "vbac_n": 10
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Baystate Franklin Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Baystate Franklin Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_total_cesarean_rate",
+          "measure_name": "Total cesarean delivery rate",
+          "measure_value": 30.1,
+          "measure_unit": "percent",
+          "measure_denominator": 402,
+          "additional_data": {
+            "total_cesareans_n": 121
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Baystate Franklin Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Baystate Franklin Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_primary_cesarean_rate",
+          "measure_name": "Primary cesarean delivery rate",
+          "measure_value": 19.8,
+          "measure_unit": "percent",
+          "measure_denominator": 402,
+          "additional_data": {
+            "primary_cesareans_n": 66
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Baystate Franklin Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Baystate Franklin Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_vbac_rate",
+          "measure_name": "VBAC rate (among repeat cesarean candidates)",
+          "measure_value": 20.3,
+          "measure_unit": "percent",
+          "measure_denominator": 402,
+          "additional_data": {
+            "vbac_n": 14
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Baystate Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Baystate Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_total_cesarean_rate",
+          "measure_name": "Total cesarean delivery rate",
+          "measure_value": 34.2,
+          "measure_unit": "percent",
+          "measure_denominator": 4076,
+          "additional_data": {
+            "total_cesareans_n": 1393
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Baystate Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Baystate Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_primary_cesarean_rate",
+          "measure_name": "Primary cesarean delivery rate",
+          "measure_value": 23.1,
+          "measure_unit": "percent",
+          "measure_denominator": 4076,
+          "additional_data": {
+            "primary_cesareans_n": 770
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Baystate Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Baystate Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_vbac_rate",
+          "measure_name": "VBAC rate (among repeat cesarean candidates)",
+          "measure_value": 15.5,
+          "measure_unit": "percent",
+          "measure_denominator": 4076,
+          "additional_data": {
+            "vbac_n": 114
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Berkshire Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Berkshire Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_total_cesarean_rate",
+          "measure_name": "Total cesarean delivery rate",
+          "measure_value": 28.8,
+          "measure_unit": "percent",
+          "measure_denominator": 532,
+          "additional_data": {
+            "total_cesareans_n": 153
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Berkshire Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Berkshire Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_primary_cesarean_rate",
+          "measure_name": "Primary cesarean delivery rate",
+          "measure_value": 21.2,
+          "measure_unit": "percent",
+          "measure_denominator": 532,
+          "additional_data": {
+            "primary_cesareans_n": 100
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Berkshire Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Berkshire Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_vbac_rate",
+          "measure_name": "VBAC rate (among repeat cesarean candidates)",
+          "measure_value": 11.7,
+          "measure_unit": "percent",
+          "measure_denominator": 532,
+          "additional_data": {
+            "vbac_n": 7
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beth Israel Deaconess Hospital - Plymouth",
+          "entity_type": "facility",
+          "entity_name": "Beth Israel Deaconess Hospital - Plymouth",
+          "entity_location": null,
+          "measure_id": "dph_total_cesarean_rate",
+          "measure_name": "Total cesarean delivery rate",
+          "measure_value": 28.5,
+          "measure_unit": "percent",
+          "measure_denominator": 986,
+          "additional_data": {
+            "total_cesareans_n": 281
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beth Israel Deaconess Hospital - Plymouth",
+          "entity_type": "facility",
+          "entity_name": "Beth Israel Deaconess Hospital - Plymouth",
+          "entity_location": null,
+          "measure_id": "dph_primary_cesarean_rate",
+          "measure_name": "Primary cesarean delivery rate",
+          "measure_value": 18.2,
+          "measure_unit": "percent",
+          "measure_denominator": 986,
+          "additional_data": {
+            "primary_cesareans_n": 152
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beth Israel Deaconess Hospital - Plymouth",
+          "entity_type": "facility",
+          "entity_name": "Beth Israel Deaconess Hospital - Plymouth",
+          "entity_location": null,
+          "measure_id": "dph_vbac_rate",
+          "measure_name": "VBAC rate (among repeat cesarean candidates)",
+          "measure_value": 15.1,
+          "measure_unit": "percent",
+          "measure_denominator": 986,
+          "additional_data": {
+            "vbac_n": 23
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beth Israel Deaconess Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Beth Israel Deaconess Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_total_cesarean_rate",
+          "measure_name": "Total cesarean delivery rate",
+          "measure_value": 34.5,
+          "measure_unit": "percent",
+          "measure_denominator": 4754,
+          "additional_data": {
+            "total_cesareans_n": 1639
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beth Israel Deaconess Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Beth Israel Deaconess Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_primary_cesarean_rate",
+          "measure_name": "Primary cesarean delivery rate",
+          "measure_value": 25.8,
+          "measure_unit": "percent",
+          "measure_denominator": 4754,
+          "additional_data": {
+            "primary_cesareans_n": 1050
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beth Israel Deaconess Medical Center",
+          "entity_type": "facility",
+          "entity_name": "Beth Israel Deaconess Medical Center",
+          "entity_location": null,
+          "measure_id": "dph_vbac_rate",
+          "measure_name": "VBAC rate (among repeat cesarean candidates)",
+          "measure_value": 13.9,
+          "measure_unit": "percent",
+          "measure_denominator": 4754,
+          "additional_data": {
+            "vbac_n": 95
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beverly Hospital",
+          "entity_type": "facility",
+          "entity_name": "Beverly Hospital",
+          "entity_location": null,
+          "measure_id": "dph_total_cesarean_rate",
+          "measure_name": "Total cesarean delivery rate",
+          "measure_value": 31.2,
+          "measure_unit": "percent",
+          "measure_denominator": 2005,
+          "additional_data": {
+            "total_cesareans_n": 625
+          }
+        },
+        {
+          "source_name": "dph_birth_report",
+          "source_year": "2022",
+          "entity_id": "Beverly Hospital",
+          "entity_type": "facility",
+          "entity_name": "Beverly Hospital",
+          "entity_location": null,
+          "measure_id": "dph_primary_cesarean_rate",
+          "measure_name": "Primary cesarean delivery rate",
+          "measure_value": 20.8,
+          "measure_unit": "percent",
+          "measure_denominator": 2005,
+          "additional_data": {
+            "primary_cesareans_n": 351
+          }
+        }
+      ],
+      "columns": [
+        "source_name",
+        "source_year",
+        "entity_id",
+        "entity_type",
+        "entity_name",
+        "entity_location",
+        "measure_id",
+        "measure_name",
+        "measure_value",
+        "measure_unit",
+        "measure_denominator",
+        "additional_data"
+      ]
     }
   ]
 }
