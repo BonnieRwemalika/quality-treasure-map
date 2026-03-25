@@ -86,6 +86,17 @@ data_sources:
     url: "https://www.chiamass.gov/case-mix-application-documents/"
 ```
 
+### Integration with National Adapters
+
+The existing national adapters (`LeapfrogAdapter`, `CMSAdapter`, `CDCWonderAdapter`, `NPPESAdapter` in `pipeline/adapters/`) keep their current `BaseAdapter` interface (`collect()`, `transform_row()`, `run()`). They are **not** refactored into `BaseStateAdapter`.
+
+The pipeline `run` command orchestrates both:
+1. Run national adapters once (shared across all states)
+2. For each active state, call `state_adapter.parse_birth_report()` and `state_adapter.parse_medicaid_data()`
+3. Merge all MetricRecords into the same scoring pipeline
+
+State adapters produce `MetricRecord` objects identical to what national adapters produce — the scoring engine doesn't distinguish between them.
+
 The scoring engine, national adapters, and Supabase push logic remain shared — they are state-agnostic.
 
 ---
@@ -119,21 +130,40 @@ provider_affiliations:
 4. **Self-reported** — provider confirms affiliations during marketplace onboarding. Overrides all automated methods.
 5. **ZIP code fallback** — if no match, link to all L&D facilities in same ZIP with equal weight. Flagged as low confidence.
 
-### Provider Composite Score
+### Provider Score Calculation
+
+Scoring happens at the **domain level**, not just the composite. For each domain:
 
 ```
-provider_score = sum(facility_score_i * affiliation_weight_i)
+provider_domain_score[d] = sum(facility_domain_score[d][i] * affiliation_weight_i)
 ```
 
-Example: Dr. Smith delivers 70% at BWH (score 66.6) and 30% at Newton-Wellesley (score 76.4):
+The provider composite score is then computed from the weighted domain scores using the standard domain weights — identical to facility composite scoring.
+
+This preserves the full domain-level breakdown in the provider's score, so the webapp can show per-domain details.
+
+**Example:** Dr. Smith delivers 70% at BWH and 30% at Newton-Wellesley:
 ```
-provider_score = (66.6 × 0.7) + (76.4 × 0.3) = 69.5
+Labor & Delivery:  (BWH: 98.1 × 0.7) + (NWH: 96.0 × 0.3) = 97.5
+Maternal Safety:   (BWH: 90.8 × 0.7) + (NWH: 88.0 × 0.3) = 90.0
+Prenatal:          (BWH: 56.2 × 0.7) + (NWH: 60.0 × 0.3) = 57.3
+Composite:         weighted average of domain scores = ~80.2
 ```
+
+### Weight Normalization
+
+After all affiliation sources are resolved for a provider, weights are **normalized to sum to 1.0**:
+
+```
+normalized_weight_i = raw_weight_i / sum(all_raw_weights)
+```
+
+Re-normalization runs whenever affiliations change (e.g., claims data arrives and overrides address-based weights). The normalization step is part of entity resolution, not scoring.
 
 ### Provider-Specific Adjustments
 
 On top of the weighted facility score, individual provider data can adjust the score:
-- **Volume bonus** — providers with higher delivery volume get a small reliability boost (+1 to +3 points)
+- **Volume bonus** — providers with higher delivery volume get a small reliability boost. Formula: `bonus = min(3, floor(annual_deliveries / 100))`. A provider with 100+ deliveries gets +1, 200+ gets +2, 300+ gets +3 (capped).
 - **Self-attestation overlay** — provider attests to T3 guidelines (protocols, training) that add points in domains where their facility has no data
 - Adjustments capped at +/- 10 points to prevent gaming
 - All adjustments are transparent in the score breakdown
@@ -191,11 +221,13 @@ Download NPPES bulk file. Filter by OB/GYN taxonomy codes (207V00000X, 207VG0400
 
 ### Step 3: Link Providers to Facilities
 
-Matching logic in priority order:
-1. **Organization NPI affiliation** — match organization NPI from NPPES to facility NPI. Highest confidence.
-2. **Address matching** — geocode provider and facility addresses, match within 0.5 mile radius.
-3. **ZIP code fallback** — link to all L&D facilities in same ZIP with equal weight. Lower confidence.
-4. **Unresolved** — flagged for manual review or self-reported affiliation.
+Matching logic in priority order (matches the 5 `source` values in `provider_affiliations`):
+1. **`org_npi`** — match organization NPI from NPPES to facility NPI. Confidence: 0.9.
+2. **`address_match`** — geocode provider and facility addresses, match within 0.5 mile radius. Confidence: 0.7.
+3. **`zip_fallback`** — link to all L&D facilities in same ZIP with equal weight. Confidence: 0.3.
+4. **`claims`** (when available) — delivery volume from claims data. Overrides automated weights. Confidence: 0.95.
+5. **`self_reported`** — provider confirms during onboarding. Overrides all other methods. Confidence: 1.0.
+6. **Unresolved** — providers with no match get no facility score. Flagged for manual review.
 
 ### Multi-Facility Detection
 
@@ -218,51 +250,84 @@ Entity resolution runs per state. Each state adapter's `get_facility_crosswalk()
 
 ## 6. Schema Changes
 
-### Modified Tables
+### Migration Plan
 
-**facilities** — add state column:
+Run these migrations in order. Existing MA data is preserved — `facility_npi` is kept as a legacy column until all providers have `provider_affiliations` rows, then dropped in a later migration.
+
+**Migration 1 — Add state columns:**
 ```sql
-ALTER TABLE facilities ADD COLUMN state TEXT NOT NULL DEFAULT 'MA';
+ALTER TABLE facilities ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT 'MA';
+ALTER TABLE providers ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT 'MA';
+CREATE INDEX IF NOT EXISTS idx_facilities_state ON facilities(state);
+CREATE INDEX IF NOT EXISTS idx_providers_state ON providers(state);
 ```
 
-**providers** — replace single facility_npi with state, composite score now from weighted affiliations:
+**Migration 2 — Create provider_affiliations (backfill from existing facility_npi):**
 ```sql
-ALTER TABLE providers DROP COLUMN IF EXISTS facility_npi;
-ALTER TABLE providers ADD COLUMN state TEXT NOT NULL DEFAULT 'MA';
-```
-
-### New Tables
-
-**provider_affiliations:**
-```sql
-CREATE TABLE provider_affiliations (
-    provider_npi      TEXT NOT NULL,
-    facility_ccn      TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS provider_affiliations (
+    provider_npi      TEXT NOT NULL REFERENCES providers(npi),
+    facility_ccn      TEXT NOT NULL REFERENCES facilities(ccn),
     affiliation_weight REAL DEFAULT 1.0,
-    source            TEXT NOT NULL,
+    source            TEXT NOT NULL CHECK (source IN ('org_npi', 'address_match', 'zip_fallback', 'claims', 'self_reported')),
     confidence        REAL DEFAULT 0.5,
+    created_at        TIMESTAMPTZ DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ DEFAULT NOW(),
     PRIMARY KEY (provider_npi, facility_ccn)
 );
+
+-- Backfill from existing facility_npi
+INSERT INTO provider_affiliations (provider_npi, facility_ccn, affiliation_weight, source, confidence)
+SELECT npi, facility_npi, 1.0, 'address_match', 0.5
+FROM providers
+WHERE facility_npi IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+-- RLS
+ALTER TABLE provider_affiliations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public read provider_affiliations" ON provider_affiliations FOR SELECT USING (true);
+CREATE POLICY "Service write provider_affiliations" ON provider_affiliations FOR ALL USING (auth.role() = 'service_role');
+
+-- Indexes
+CREATE INDEX IF NOT EXISTS idx_affiliations_provider ON provider_affiliations(provider_npi);
+CREATE INDEX IF NOT EXISTS idx_affiliations_facility ON provider_affiliations(facility_ccn);
 ```
 
-**state_adapters:**
+**Migration 3 — Create state_adapters:**
 ```sql
-CREATE TABLE state_adapters (
+CREATE TABLE IF NOT EXISTS state_adapters (
     state_code        TEXT PRIMARY KEY,
     state_name        TEXT NOT NULL,
-    adapter_status    TEXT NOT NULL DEFAULT 'planned',
+    adapter_status    TEXT NOT NULL DEFAULT 'planned' CHECK (adapter_status IN ('active', 'national_only', 'planned')),
     sources_available JSONB DEFAULT '[]',
     facility_count    INTEGER DEFAULT 0,
     provider_count    INTEGER DEFAULT 0,
     last_run_at       TIMESTAMPTZ
 );
+
+-- RLS
+ALTER TABLE state_adapters ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public read state_adapters" ON state_adapters FOR SELECT USING (true);
+CREATE POLICY "Service write state_adapters" ON state_adapters FOR ALL USING (auth.role() = 'service_role');
+
+-- Seed MA as active
+INSERT INTO state_adapters (state_code, state_name, adapter_status)
+VALUES ('MA', 'Massachusetts', 'active')
+ON CONFLICT DO NOTHING;
 ```
+
+**Migration 4 — Drop legacy column (run after all providers have affiliations):**
+```sql
+ALTER TABLE providers DROP COLUMN IF EXISTS facility_npi;
+```
+
+**Note:** The push module (`pipeline/push.py`) must be updated to write to `provider_affiliations` instead of `providers.facility_npi`. During the transition, both the old column and new table may coexist. The webapp should query `provider_affiliations` for the provider view.
 
 ### Unchanged Tables
 
 - `guideline_scores` — already entity-agnostic
 - `raw_data_sources` — already has entity_id and source_name
 - `guidelines_catalog` — ACOG guidelines are national
+- `practices` — already dropped (removed from scope)
 
 ---
 
@@ -271,18 +336,23 @@ CREATE TABLE state_adapters (
 ### Updated Commands
 
 ```bash
+python cli.py run                         # backward-compatible: defaults to --state MA
 python cli.py run --state MA              # run pipeline for one state
 python cli.py run --state ALL             # run all active states
-python cli.py run --national-only         # only national adapters (Tier A)
-python cli.py add-state TX                # scaffold new state adapter folder
-python cli.py state-status                # show active states, counts
+python cli.py run --national-only         # only Tier A national adapters + entity resolution (no state adapters)
+python cli.py add-state TX                # scaffold new state adapter folder + insert state_adapters row
+python cli.py state-status                # show active states, counts, coverage
 ```
 
-The `run` command becomes state-aware:
-1. Run national adapters once (NPPES, CMS, CDC WONDER)
-2. Loop through each active state adapter
-3. Run entity resolution per state
-4. Score all entities
+**Backward compatibility:** `--state` defaults to `MA` so existing scripts work unchanged. The `--real-data` and `--skip-push` flags continue to work as before.
+
+**`--national-only` behavior:** Runs NPPES, CMS Hospital Info, CMS Care Compare, CDC WONDER, and Leapfrog. Still runs entity resolution (which requires NPPES + facility data). Skips state-specific birth report and Medicaid parsers. Useful for bootstrapping a new state before its custom adapter is built.
+
+The `run` command flow:
+1. Run national adapters once (NPPES, CMS, CDC WONDER, Leapfrog)
+2. Run entity resolution for the target state(s)
+3. For each target state with `adapter_status = 'active'`: run state adapter
+4. Score all entities in the target state(s)
 5. Push to Supabase
 
 ### New Command: add-state
@@ -322,15 +392,30 @@ Simple view showing:
 - Provider and facility counts per state
 - Data coverage percentage per state (how many ACOG guidelines have data)
 
+Data source: queries the `state_adapters` Supabase table directly (same pattern as Step 3 querying `facilities`).
+
 ---
 
-## 9. Scoring — No Changes
+## 9. Scoring — Mostly Unchanged
 
 - ACOG benchmarks are **universal** — same targets for all states
-- Scoring formulas unchanged (threshold, percentile, binary)
 - Tier multipliers unchanged (T1=1.0, T2=0.75, T3=0.5)
 - Domain weights unchanged
 - Minimum 3-domain threshold for composite scores unchanged
+
+### Percentile scoring population
+
+The existing system changed CMS-PC-07 from percentile to threshold scoring because percentile scoring requires a population dataset. For the national expansion:
+
+- **All guidelines use threshold or binary scoring** for the prototype. No percentile-based guidelines remain in the active catalog (CMS-PC-07 was converted to threshold in commit `6e755bc`).
+- If percentile scoring is reintroduced later, the population should be **all national facilities with data for that metric**, not per-state. This gives a larger, more stable percentile distribution.
+
+### CDC WONDER multi-state handling
+
+CDC WONDER provides state-level and county-level data. For multi-state scoring:
+- State-level data is distributed to all L&D facilities in that state as T2 proxy (same as current MA behavior)
+- County-level data (when available) is distributed only to facilities in that county, providing more granular T2 proxy metrics
+- The CDC WONDER adapter accepts a `state` parameter and queries data for the target state
 
 ---
 
