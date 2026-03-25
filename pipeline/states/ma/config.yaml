@@ -1,0 +1,12 @@
+state_code: MA
+state_name: Massachusetts
+state_fips: "25"
+data_sources:
+  birth_report:
+    path: "data/sources/ma_dph_birth_report_2022.pdf"
+    format: pdf
+    year: 2022
+  medicaid:
+    path: "data/sources/masshealth_eqr_2024.pdf"
+    format: pdf
+    year: 2024
