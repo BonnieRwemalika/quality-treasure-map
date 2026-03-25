@@ -61,7 +61,7 @@
     "entity_resolution": "Providers linked to facilities via NPPES NPI data.",
     "column_mapping": {
       "entity_id": "NPI or CCN",
-      "entity_type": "facility/practice/provider",
+      "entity_type": "facility/provider",
       "guideline_id": "ACOG guideline reference",
       "domain": "Clinical domain",
       "metric_value": "Measured value",

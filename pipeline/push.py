@@ -15,7 +15,7 @@ def format_facility_for_supabase(entity):
 
 def format_provider_for_supabase(entity, facility_npi=None):
     return {"npi": entity.entity_id, "name": entity.entity_name, "specialty": "OB/GYN",
-            "facility_npi": facility_npi, "practice_npi": None,
+            "facility_npi": facility_npi,
             "composite_score": entity.composite_score,
             "domain_scores": {d: ds.to_dict() for d, ds in entity.domain_scores.items()},
             "score_basis": entity.score_basis, "coverage_pct": entity.coverage_pct}

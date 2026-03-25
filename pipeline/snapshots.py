@@ -56,7 +56,7 @@ def export_reproduce_content(output_path):
         "step2": {
             "why": "Different sources use different formats. This step normalizes everything into a common entity/metric model.",
             "entity_resolution": "Providers linked to facilities via NPPES NPI data.",
-            "column_mapping": {"entity_id": "NPI or CCN", "entity_type": "facility/practice/provider",
+            "column_mapping": {"entity_id": "NPI or CCN", "entity_type": "facility/provider",
                                "guideline_id": "ACOG guideline reference", "domain": "Clinical domain",
                                "metric_value": "Measured value", "data_tier": "T1/T2/T3",
                                "data_source": "Source adapter"},

@@ -17,21 +17,9 @@ CREATE TABLE IF NOT EXISTS providers (
     name TEXT NOT NULL,
     specialty TEXT DEFAULT 'OB/GYN',
     facility_npi TEXT REFERENCES facilities(ccn),
-    practice_npi TEXT,
     composite_score REAL,
     domain_scores JSONB NOT NULL DEFAULT '{}',
     score_basis TEXT NOT NULL DEFAULT 'facility-derived',
-    coverage_pct REAL,
-    last_scored_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS practices (
-    npi TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    facility_npi TEXT REFERENCES facilities(ccn),
-    composite_score REAL,
-    domain_scores JSONB NOT NULL DEFAULT '{}',
-    provider_count INTEGER DEFAULT 0,
     coverage_pct REAL,
     last_scored_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -69,21 +57,18 @@ CREATE TABLE IF NOT EXISTS guidelines_catalog (
 -- Row Level Security
 ALTER TABLE facilities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE providers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE practices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE guideline_scores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE guidelines_catalog ENABLE ROW LEVEL SECURITY;
 
 -- Public read access (anon key)
 CREATE POLICY "Public read facilities" ON facilities FOR SELECT USING (true);
 CREATE POLICY "Public read providers" ON providers FOR SELECT USING (true);
-CREATE POLICY "Public read practices" ON practices FOR SELECT USING (true);
 CREATE POLICY "Public read guideline_scores" ON guideline_scores FOR SELECT USING (true);
 CREATE POLICY "Public read guidelines_catalog" ON guidelines_catalog FOR SELECT USING (true);
 
 -- Service role writes only
 CREATE POLICY "Service write facilities" ON facilities FOR ALL USING (auth.role() = 'service_role');
 CREATE POLICY "Service write providers" ON providers FOR ALL USING (auth.role() = 'service_role');
-CREATE POLICY "Service write practices" ON practices FOR ALL USING (auth.role() = 'service_role');
 CREATE POLICY "Service write guideline_scores" ON guideline_scores FOR ALL USING (auth.role() = 'service_role');
 CREATE POLICY "Service write guidelines_catalog" ON guidelines_catalog FOR ALL USING (auth.role() = 'service_role');
 

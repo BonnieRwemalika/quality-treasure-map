@@ -5,7 +5,7 @@ from typing import Optional
 @dataclass
 class MetricRecord:
     entity_id: str
-    entity_type: str  # "facility" | "practice" | "provider"
+    entity_type: str  # "facility" | "provider"
     entity_name: str
     guideline_id: str
     domain: str
@@ -64,4 +64,4 @@ class EntityScore:
     composite_score: float
     domain_scores: dict[str, DomainScore]
     coverage_pct: float
-    score_basis: str  # "direct" | "facility-derived" | "aggregated" | "self-reported"
+    score_basis: str  # "direct" | "facility-derived" | "self-reported"
