@@ -14,21 +14,21 @@ interface Props {
 const STEPS = [
   {
     id: 1,
-    title: "Step 1: Collect",
-    description: "Raw data collected from Leapfrog, CMS Care Compare, CDC WONDER, and the NPPES NPI registry.",
-    badge: "3 sources · 21 records",
+    title: "Step 1: Find the Facts",
+    description: "We collect public report cards about each hospital from 5 different government websites.",
+    badge: "5 sources",
   },
   {
     id: 2,
-    title: "Step 2: Transform",
-    description: "Raw sources normalized into a unified entity/metric model with guideline IDs, domains, tiers, and benchmarks.",
-    badge: "160 metric records",
+    title: "Step 2: Organize the Facts",
+    description: "We match each fact to the right hospital and the right ACOG rule, and label how trustworthy it is.",
+    badge: "160 records",
   },
   {
     id: 3,
-    title: "Step 3: Score",
-    description: "Metrics scored against ACOG clinical benchmarks, rolled up by domain and weighted into composite scores.",
-    badge: "10 facilities scored",
+    title: "Step 3: Give the Grades",
+    description: "We compare each hospital's numbers to what ACOG says they should be and combine everything into one final score.",
+    badge: "10 hospitals graded",
   },
 ];
 
@@ -40,61 +40,63 @@ function DataSourcesColumn({ step, reproduceStep }: { step: number; reproduceSte
   const colors = ["var(--accent)", "var(--purple)", "var(--green)"];
   const color = colors[step - 1] ?? "var(--accent)";
 
+  const SOURCE_PLAIN: Record<string, { label: string; blurb: string }> = {
+    leapfrog: { label: "MA Birth Report", blurb: "C-section rates, episiotomy rates, and newborn safety across MA hospitals" },
+    cms_care_compare: { label: "CMS Care Compare", blurb: "Serious safety problems reported to the federal government" },
+    cdc_wonder: { label: "CDC WONDER", blurb: "Statewide data on premature births and low-weight babies" },
+    nppes: { label: "NPPES Provider Registry", blurb: "Which OB/GYN doctors work at which hospitals" },
+    masshealth: { label: "MassHealth Reports", blurb: "Prenatal and postpartum visit rates for lower-income families" },
+  };
+
   if (step === 1 && reproduceStep.sources) {
     return (
       <div className="step-left-col">
-        <h4 className="section-title">Data Sources</h4>
-        {reproduceStep.sources.map((src, i) => (
-          <div key={i} className="ds-chip">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-              <div className="ds-chip-icon" style={{ background: `${color}20`, color }}>
-                {src.name.charAt(0)}
+        <h4 className="section-title">Where the facts come from</h4>
+        {reproduceStep.sources.map((src, i) => {
+          const plain = SOURCE_PLAIN[src.name] ?? { label: src.name, blurb: src.access_method };
+          return (
+            <div key={i} className="ds-chip">
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                <div className="ds-chip-icon" style={{ background: `${color}20`, color }}>
+                  {plain.label.charAt(0)}
+                </div>
+                <div>
+                  <div className="ds-chip-name">{plain.label}</div>
+                  <div className="ds-chip-desc">{plain.blurb}</div>
+                </div>
               </div>
-              <div>
-                <div className="ds-chip-name">{src.name}</div>
-                <div className="ds-chip-desc">{src.access_method}</div>
-              </div>
+              {src.update_frequency && (
+                <div className="ds-chip-badge" style={{ background: `${color}15`, color }}>
+                  {src.update_frequency}
+                </div>
+              )}
             </div>
-            {src.update_frequency && (
-              <div className="ds-chip-badge" style={{ background: `${color}15`, color }}>
-                {src.update_frequency}
-              </div>
-            )}
-            {src.columns && (
-              <div style={{ marginTop: "0.4rem" }}>
-                {Object.keys(src.columns).map((col) => (
-                  <span key={col} className="col-chip">{col}</span>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   }
 
   if (step === 2) {
-    const colMap = (reproduceStep as unknown as { column_mapping?: Record<string, string> }).column_mapping;
     return (
       <div className="step-left-col">
-        <h4 className="section-title">Entity Model</h4>
+        <h4 className="section-title">What gets organized</h4>
         <div className="ds-chip">
-          <div className="ds-chip-name">Facility → Provider</div>
-          <div className="ds-chip-desc">Providers inherit facility scores via NPPES linkage</div>
+          <div className="ds-chip-name">Hospital ID matching</div>
+          <div className="ds-chip-desc">We use CMS IDs and addresses to connect facts from different sources to the same hospital</div>
         </div>
-        {colMap && (
-          <>
-            <h4 className="section-title" style={{ marginTop: "1rem" }}>Output Columns</h4>
-            {Object.entries(colMap).map(([k, v]) => (
-              <div key={k} className="ds-chip" style={{ padding: "0.4rem 0.6rem" }}>
-                <div style={{ display: "flex", gap: "0.3rem", alignItems: "baseline" }}>
-                  <span style={{ fontFamily: "'Cascadia Code', monospace", fontSize: "0.72rem", color, fontWeight: 600 }}>{k}</span>
-                </div>
-                <div className="ds-chip-desc">{v}</div>
-              </div>
-            ))}
-          </>
-        )}
+        <div className="ds-chip">
+          <div className="ds-chip-name">ACOG rule matching</div>
+          <div className="ds-chip-desc">Each fact is labeled with the ACOG guideline it is evidence for</div>
+        </div>
+        <div className="ds-chip">
+          <div className="ds-chip-name">Trustworthiness label</div>
+          <div className="ds-chip-desc">T1 = directly measured, T2 = estimated, T3 = self-reported</div>
+        </div>
+        <div className="ds-chip">
+          <div className="ds-chip-name">Subject grouping</div>
+          <div className="ds-chip-desc">Each fact is grouped into one of 6 subjects: Labor, Prenatal, Safety, Postpartum, Gynecologic, or Equity</div>
+        </div>
       </div>
     );
   }
@@ -106,7 +108,7 @@ function DataSourcesColumn({ step, reproduceStep }: { step: number; reproduceSte
       <div className="step-left-col">
         {weights && (
           <>
-            <h4 className="section-title">Domain Weights</h4>
+            <h4 className="section-title">Subject weights (how much each counts)</h4>
             {Object.entries(weights).map(([domain, weight]) => (
               <div key={domain} className="ds-chip" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.45rem 0.65rem" }}>
                 <span className="ds-chip-name" style={{ textTransform: "capitalize", fontSize: "0.74rem" }}>
@@ -121,7 +123,7 @@ function DataSourcesColumn({ step, reproduceStep }: { step: number; reproduceSte
         )}
         {tiers && (
           <>
-            <h4 className="section-title" style={{ marginTop: "1rem" }}>Tier Multipliers</h4>
+            <h4 className="section-title" style={{ marginTop: "1rem" }}>Trustworthiness multipliers</h4>
             {Object.entries(tiers).map(([tier, mult]) => (
               <div key={tier} className="ds-chip" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.45rem 0.65rem" }}>
                 <span className={`tier-badge ${tier}`}>{tier}</span>
@@ -145,7 +147,7 @@ function ReproduceColumn({ step, reproduceStep }: { step: number; reproduceStep:
   return (
     <div className="step-right-col">
       <div className="side-panel-inline">
-        <h4 style={{ color }}>How to Reproduce</h4>
+        <h4 style={{ color }}>Try it yourself</h4>
 
         {/* Why */}
         <div className="repro-section">
@@ -224,8 +226,8 @@ export default function StepPageClient({ activeStep, reproduceContent }: Props) 
       {/* Page header */}
       <div className="page-header" style={{ marginBottom: "2rem" }}>
         <div className="region-badge">Massachusetts OB/GYN</div>
-        <h1 className="gradient-text">ACOG Quality Scoring</h1>
-        <p>Select a step to explore the pipeline.</p>
+        <h1 className="gradient-text">How We Grade Hospitals on Baby Care</h1>
+        <p>Click a step below to see exactly how it works.</p>
       </div>
 
       {/* Pipeline steps */}
@@ -305,7 +307,7 @@ export default function StepPageClient({ activeStep, reproduceContent }: Props) 
 
       {/* Footer */}
       <p className="page-footer">
-        Data sourced from Leapfrog Group, CMS Care Compare, CDC WONDER, and NPPES ·{" "}
+        Data sourced from MA Birth Report, CMS Care Compare, CDC WONDER, NPPES, and MassHealth ·{" "}
         Scored against ACOG Practice Bulletins
       </p>
     </main>

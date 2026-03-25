@@ -26,11 +26,79 @@ export default function Step3Content() {
 
   return (
     <div>
+      {/* Explanation section */}
+      <div className="explain-section">
+        <h2>Step 3: Give the Grades</h2>
+        <p>
+          Now we compare each hospital&rsquo;s numbers to what ACOG says they <strong>should</strong>{" "}
+          be. It is like grading a test — every question has a right answer, and we check how
+          close each hospital came.
+        </p>
+
+        <div className="explain-example">
+          <strong>A real example of how grading works:</strong>
+          <p style={{ marginTop: "0.5rem", marginBottom: "0.4rem" }}>
+            ACOG says a hospital&rsquo;s C-section rate for first-time moms should be 23.9% or
+            lower. Let&rsquo;s grade two hospitals:
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+            <div>
+              <strong>Hospital A:</strong> 20% C-section rate &rarr; That&rsquo;s below 23.9%
+              &rarr; <span style={{ color: "var(--green)", fontWeight: 700 }}>Score: 100/100</span>
+            </div>
+            <div>
+              <strong>Hospital B:</strong> 32% C-section rate &rarr; That&rsquo;s above 23.9%
+              &rarr; <span style={{ color: "var(--yellow)", fontWeight: 700 }}>Score: 50/100</span>
+            </div>
+          </div>
+        </div>
+
+        <p style={{ marginTop: "1rem" }}>
+          <strong>How we handle different types of facts:</strong>
+        </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem", marginBottom: "0.8rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <span className="tier-badge T1">T1</span>
+            <span>Tier 1 facts count <strong>fully</strong> (multiplied by 1.0)</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <span className="tier-badge T2">T2</span>
+            <span>Tier 2 facts count <strong>75%</strong> (multiplied by 0.75) — because they are estimates</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <span className="tier-badge T3">T3</span>
+            <span>Tier 3 facts count <strong>50%</strong> (multiplied by 0.5) — because the hospital graded itself</span>
+          </div>
+        </div>
+
+        <div className="explain-highlight">
+          <strong>How we combine everything into one final grade:</strong>
+          <p style={{ marginTop: "0.4rem", marginBottom: "0.4rem" }}>
+            We group facts into 6 subjects (like classes in school), grade each subject, then
+            combine them into one final score with these weights:
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.2rem 1.5rem" }}>
+            <div>Labor &amp; Delivery: <strong>25%</strong></div>
+            <div>Prenatal Care: <strong>20%</strong></div>
+            <div>Maternal Safety: <strong>20%</strong></div>
+            <div>Postpartum Care: <strong>15%</strong></div>
+            <div>Gynecologic Care: <strong>10%</strong></div>
+            <div>Equity &amp; Mental Health: <strong>10%</strong></div>
+          </div>
+        </div>
+
+        <div className="explain-example" style={{ marginTop: "0.8rem" }}>
+          <strong>Important rule:</strong> A hospital needs grades in at least 3 subjects to get
+          a final score. If we do not have enough facts, we say &ldquo;not enough data&rdquo;
+          instead of guessing.
+        </div>
+      </div>
+
       {/* Summary stats */}
       <div className="stat-grid" style={{ marginBottom: "1.5rem" }}>
         <div className="stat-box">
           <div className="stat-value" style={{ color: "var(--green)" }}>{facilities.length}</div>
-          <div className="stat-label">Facilities Scored</div>
+          <div className="stat-label">Hospitals Graded</div>
         </div>
         <div className="stat-box">
           <div className="stat-value" style={{ color: "var(--green)" }}>
@@ -49,7 +117,7 @@ export default function Step3Content() {
       <div style={{ display: "flex", gap: "1.25rem", alignItems: "flex-start" }}>
         {/* Facility list */}
         <div style={{ width: "220px", flexShrink: 0 }}>
-          <p className="section-title">Facilities</p>
+          <p className="section-title">Hospitals</p>
           <div className="facility-list">
             {facilities.map((f) => (
               <button
