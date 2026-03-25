@@ -329,7 +329,8 @@ def push(db_path):
 @click.option("--db-path", default=DEFAULT_DB_PATH, show_default=True, help="SQLite DB path")
 @click.option("--skip-push", is_flag=True, default=False, help="Skip pushing to Supabase")
 @click.option("--export-snapshots", is_flag=True, default=False, help="Export step snapshots")
-def run(db_path, skip_push, export_snapshots):
+@click.option("--real-data", is_flag=True, default=False, help="Use real data adapters (DPH PDF, etc.)")
+def run(db_path, skip_push, export_snapshots, real_data):
     """Full pipeline: collect → transform → score → (export) → (push)."""
     import os
     from pipeline.adapters.leapfrog import LeapfrogAdapter
@@ -347,6 +348,16 @@ def run(db_path, skip_push, export_snapshots):
     # --- Step 1: Collect ---
     click.echo("Step 1: Collecting data...")
     facility_adapters = [LeapfrogAdapter(), CMSAdapter(), CDCWonderAdapter()]
+
+    # Optionally add real data adapters
+    if real_data:
+        try:
+            from pipeline.adapters.real_leapfrog import RealDPHAdapter
+            facility_adapters.append(RealDPHAdapter())
+            click.echo("  [real_data] DPH Birth Report adapter enabled")
+        except Exception as e:
+            click.echo(f"  [real_data] Could not load DPH adapter: {e}")
+
     raw_data = {}
     facility_records = []
     for adapter in facility_adapters:
