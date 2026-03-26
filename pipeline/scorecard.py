@@ -134,45 +134,8 @@ def build_scorecard_from_db(db_path: str) -> list[dict]:
 
         scorecards.append(record)
 
-    # Also build scorecards for facilities (they are also "providers" in the marketplace sense)
-    for fac_id, fac in facilities.items():
-        domain_scores = json.loads(fac["domain_scores"]) if isinstance(fac["domain_scores"], str) else fac["domain_scores"]
-
-        record = {
-            "name_provider": fac["entity_name"],
-            "npi_provider": fac_id,  # Using CCN as ID for facilities
-            "state": "MA",
-            "specialty": "OB/GYN Facility",
-            "score_basis": fac["score_basis"],
-            "overall_acog_score": fac["composite_score"],
-            "overall_coverage_pct": fac.get("coverage_pct"),
-        }
-
-        for domain_key, col_prefix in [
-            ("labor_delivery", "labor_delivery"),
-            ("prenatal", "prenatal"),
-            ("maternal_safety", "maternal_safety"),
-            ("postpartum", "postpartum"),
-            ("gynecologic", "gynecologic"),
-            ("equity_mental_health", "equity_mental_health"),
-        ]:
-            ds = domain_scores.get(domain_key)
-            record[f"{col_prefix}_score"] = ds["score"] if ds else None
-
-        f_guidelines = guideline_scores.get(fac_id, [])
-        for gs in f_guidelines:
-            col_prefix = GUIDELINE_COLUMNS.get(gs["guideline_id"])
-            if col_prefix:
-                record[f"{col_prefix}_score"] = gs["adjusted_score"]
-                record[f"{col_prefix}_value"] = gs["metric_value"]
-
-        record["primary_facility_name"] = fac["entity_name"]
-        record["primary_facility_ccn"] = fac_id
-        record["affiliated_facilities"] = "[]"
-
-        scorecards.append(record)
-
-    logger.info(f"Built {len(scorecards)} scorecard records")
+    # Only providers (individual physicians) go into the scorecard — not facilities
+    logger.info(f"Built {len(scorecards)} provider scorecard records")
     return scorecards
 
 
