@@ -1,5 +1,7 @@
 .env
-data/
+data/acog_scores.db
+data/snapshots/
+data/provider_scorecards.json
 __pycache__/
 *.pyc
 .pytest_cache/
