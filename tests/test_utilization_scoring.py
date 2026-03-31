@@ -133,3 +133,48 @@ def test_compute_percentile():
     assert compute_percentile(10, dist) == pytest.approx(0.0, abs=0.15)
     assert compute_percentile(50, dist) == pytest.approx(1.0, abs=0.15)
     assert compute_percentile(30, dist) == pytest.approx(0.5, abs=0.15)
+
+
+from pipeline.adapters.cms_physician import CMSPhysicianAdapter
+
+
+def test_cms_adapter_get_provider_billing():
+    adapter = CMSPhysicianAdapter()
+    data = [
+        {"Rndrng_NPI": "111", "HCPCS_Cd": "99213", "Tot_Srvcs": "100"},
+        {"Rndrng_NPI": "111", "HCPCS_Cd": "99214", "Tot_Srvcs": "50"},
+        {"Rndrng_NPI": "222", "HCPCS_Cd": "99213", "Tot_Srvcs": "80"},
+    ]
+    grouped = adapter.get_provider_billing(data)
+    assert len(grouped) == 2
+    assert len(grouped["111"]) == 2
+    assert len(grouped["222"]) == 1
+
+
+def test_cms_adapter_get_peer_cohort():
+    adapter = CMSPhysicianAdapter()
+    data = [
+        {"Rndrng_NPI": "111", "HCPCS_Cd": "99213", "Tot_Srvcs": "80",
+         "Rndrng_Prvdr_Ent_Cd": "I"},
+        {"Rndrng_NPI": "111", "HCPCS_Cd": "99214", "Tot_Srvcs": "30",
+         "Rndrng_Prvdr_Ent_Cd": "I"},
+        {"Rndrng_NPI": "222", "HCPCS_Cd": "99213", "Tot_Srvcs": "40",
+         "Rndrng_Prvdr_Ent_Cd": "I"},
+    ]
+    cohort = adapter.get_peer_cohort(data, min_services=100)
+    assert "111" in cohort
+    assert "222" not in cohort
+
+
+def test_cms_adapter_fetch_from_cache(tmp_path):
+    import json as _json
+    cache_file = tmp_path / "test_cache.json"
+    test_data = [
+        {"Rndrng_NPI": "111", "HCPCS_Cd": "99213", "Tot_Srvcs": "100",
+         "Rndrng_Prvdr_Ent_Cd": "I"},
+    ]
+    cache_file.write_text(_json.dumps(test_data))
+    adapter = CMSPhysicianAdapter(cache_path=str(cache_file))
+    result = adapter.fetch(force_refresh=False)
+    assert len(result) == 1
+    assert result[0]["Rndrng_NPI"] == "111"
