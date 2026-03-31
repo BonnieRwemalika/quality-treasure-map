@@ -62,6 +62,22 @@ def init_db(db_path: str) -> sqlite3.Connection:
             facility_count INTEGER DEFAULT 0,
             provider_count INTEGER DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS utilization_scores (
+            npi TEXT PRIMARY KEY,
+            provider_name TEXT NOT NULL,
+            taxonomy_code TEXT,
+            is_subspecialist BOOLEAN DEFAULT 0,
+            state TEXT NOT NULL,
+            peer_comparison_score REAL,
+            volume_adequacy_score REAL,
+            payer_diversity_score REAL,
+            billing_quality_score REAL,
+            utilization_composite REAL,
+            acog_composite REAL,
+            overall_composite REAL,
+            detail_json TEXT NOT NULL,
+            scored_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
     """)
     conn.commit()
     return conn
@@ -141,6 +157,32 @@ def get_affiliations(conn, provider_npi=None) -> list[dict]:
     else:
         cursor = conn.execute("SELECT * FROM provider_affiliations")
     return [dict(row) for row in cursor.fetchall()]
+
+
+def insert_utilization_score(conn, row: dict) -> None:
+    conn.execute(
+        """INSERT OR REPLACE INTO utilization_scores
+           (npi, provider_name, taxonomy_code, is_subspecialist, state,
+            peer_comparison_score, volume_adequacy_score, payer_diversity_score,
+            billing_quality_score, utilization_composite, acog_composite,
+            overall_composite, detail_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (
+            row["npi"], row["provider_name"], row.get("taxonomy_code"),
+            row.get("is_subspecialist", False), row["state"],
+            row.get("peer_comparison_score"), row.get("volume_adequacy_score"),
+            row.get("payer_diversity_score"), row.get("billing_quality_score"),
+            row.get("utilization_composite"), row.get("acog_composite"),
+            row.get("overall_composite"), row["detail_json"],
+        ),
+    )
+    conn.commit()
+
+
+def get_utilization_score(conn, npi: str) -> dict | None:
+    cursor = conn.execute("SELECT * FROM utilization_scores WHERE npi = ?", (npi,))
+    row = cursor.fetchone()
+    return dict(row) if row else None
 
 
 def upsert_state_status(
