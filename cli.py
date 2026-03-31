@@ -322,7 +322,9 @@ def push(db_path):
 @click.option("--real-data", is_flag=True, default=False, help="Use real data adapters (DPH PDF, etc.)")
 @click.option("--state", default="MA", show_default=True, help="State code (e.g. MA, TX) or ALL")
 @click.option("--national-only", is_flag=True, default=False, help="Only run national adapters")
-def run(db_path, skip_push, export_snapshots, real_data, state, national_only):
+@click.option("--skip-utilization", is_flag=True, default=False, help="Skip utilization scoring (Dimensions 2-5)")
+@click.option("--refresh-cms", is_flag=True, default=False, help="Force re-fetch CMS billing data from API")
+def run(db_path, skip_push, export_snapshots, real_data, state, national_only, skip_utilization, refresh_cms):
     """Full pipeline: collect → transform → score → (export) → (push)."""
     import os
     from pipeline.adapters.leapfrog import LeapfrogAdapter
@@ -453,6 +455,27 @@ def run(db_path, skip_push, export_snapshots, real_data, state, national_only):
         insert_entity_score(conn, p_score)
     click.echo(f"  {len(provider_scores)} provider scores computed")
 
+    # --- Step 5: Utilization scoring ---
+    if not skip_utilization:
+        click.echo("Step 5: Computing utilization scores...")
+        try:
+            from pipeline.adapters.cms_physician import CMSPhysicianAdapter
+            from pipeline.utilization_scoring import score_all_utilization
+
+            cms_adapter = CMSPhysicianAdapter()
+            billing_data = cms_adapter.fetch(state=state, force_refresh=refresh_cms)
+            click.echo(f"  [cms_physician] {len(billing_data)} billing records loaded")
+
+            util_count = score_all_utilization(
+                conn, billing_data, providers, state=state
+            )
+            click.echo(f"  {util_count} providers scored across 4 utilization dimensions")
+        except Exception as e:
+            click.echo(f"  [WARNING] Utilization scoring failed: {e}")
+            click.echo("  ACOG scores are unaffected. Continuing...")
+    else:
+        click.echo("Step 5: Skipped (--skip-utilization)")
+
     # Record state status in DB
     for sa in state_adapters_run:
         upsert_state_status(
@@ -558,9 +581,8 @@ def query(term, db_path):
             result = dict(rows[0])
             result["domain_scores"] = json.loads(result["domain_scores"])
 
-    conn.close()
-
     if result is None:
+        conn.close()
         click.echo(f"No entity found matching '{term}'")
         sys.exit(1)
 
@@ -570,6 +592,24 @@ def query(term, db_path):
     composite = result["composite_score"]
     coverage = result["coverage_pct"]
     domain_scores = result["domain_scores"]
+
+    # Check for utilization scores before closing connection
+    util_result = None
+    try:
+        from pipeline.db import get_utilization_score
+        util_result = get_utilization_score(conn, entity_id)
+        if util_result is None:
+            # Try by name search
+            util_rows = conn.execute(
+                "SELECT * FROM utilization_scores WHERE LOWER(provider_name) LIKE ?",
+                (f"%{term.lower()}%",),
+            ).fetchall()
+            if util_rows:
+                util_result = dict(util_rows[0])
+    except Exception:
+        pass
+
+    conn.close()
 
     composite_str = f"{composite}/100" if composite is not None else "N/A"
     click.echo(f"\n{entity_name} ({entity_type.upper()}: {entity_id})")
@@ -587,6 +627,14 @@ def query(term, db_path):
         click.echo(
             f"  {domain_label:<22} {score}/100  ({gc} guidelines, {t1} T1, {t2} T2, {t3} T3)"
         )
+
+    if util_result:
+        click.echo(f"\nUtilization Scores:")
+        click.echo(f"  Overall Composite:   {util_result.get('overall_composite') or 'N/A'}/100")
+        click.echo(f"  Peer Comparison:     {util_result.get('peer_comparison_score') or 'N/A'}/100")
+        click.echo(f"  Volume Adequacy:     {util_result.get('volume_adequacy_score') or 'N/A'}/100")
+        click.echo(f"  Payer Diversity:     {util_result.get('payer_diversity_score') or 'N/A'}/100")
+        click.echo(f"  Billing Quality:     {util_result.get('billing_quality_score') or 'N/A'}/100")
 
 
 # ---------------------------------------------------------------------------
