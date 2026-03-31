@@ -581,25 +581,12 @@ def query(term, db_path):
             result = dict(rows[0])
             result["domain_scores"] = json.loads(result["domain_scores"])
 
-    if result is None:
-        conn.close()
-        click.echo(f"No entity found matching '{term}'")
-        sys.exit(1)
-
-    entity_name = result["entity_name"]
-    entity_type = result["entity_type"]
-    entity_id = result["entity_id"]
-    composite = result["composite_score"]
-    coverage = result["coverage_pct"]
-    domain_scores = result["domain_scores"]
-
-    # Check for utilization scores before closing connection
+    # Check for utilization scores
     util_result = None
     try:
         from pipeline.db import get_utilization_score
-        util_result = get_utilization_score(conn, entity_id)
+        util_result = get_utilization_score(conn, term)
         if util_result is None:
-            # Try by name search
             util_rows = conn.execute(
                 "SELECT * FROM utilization_scores WHERE LOWER(provider_name) LIKE ?",
                 (f"%{term.lower()}%",),
@@ -609,24 +596,43 @@ def query(term, db_path):
     except Exception:
         pass
 
+    if result is None and util_result is None:
+        conn.close()
+        click.echo(f"No entity found matching '{term}'")
+        sys.exit(1)
+
     conn.close()
 
-    composite_str = f"{composite}/100" if composite is not None else "N/A"
-    click.echo(f"\n{entity_name} ({entity_type.upper()}: {entity_id})")
-    click.echo("=" * 50)
-    click.echo(f"ACOG Composite Score: {composite_str}  (Coverage: {coverage}%)\n")
+    # Print ACOG scores if available
+    if result is not None:
+        entity_name = result["entity_name"]
+        entity_type = result["entity_type"]
+        entity_id = result["entity_id"]
+        composite = result["composite_score"]
+        coverage = result["coverage_pct"]
+        domain_scores = result["domain_scores"]
 
-    for domain, ds in sorted(domain_scores.items()):
-        score = ds.get("score", 0.0)
-        cov = ds.get("coverage_pct", 0.0)
-        gc = ds.get("guideline_count", 0)
-        t1 = ds.get("t1", 0)
-        t2 = ds.get("t2", 0)
-        t3 = ds.get("t3", 0)
-        domain_label = domain.replace("_", " ").title()
-        click.echo(
-            f"  {domain_label:<22} {score}/100  ({gc} guidelines, {t1} T1, {t2} T2, {t3} T3)"
-        )
+        composite_str = f"{composite}/100" if composite is not None else "N/A"
+        click.echo(f"\n{entity_name} ({entity_type.upper()}: {entity_id})")
+        click.echo("=" * 50)
+        click.echo(f"ACOG Composite Score: {composite_str}  (Coverage: {coverage}%)\n")
+
+        for domain, ds in sorted(domain_scores.items()):
+            score = ds.get("score", 0.0)
+            cov = ds.get("coverage_pct", 0.0)
+            gc = ds.get("guideline_count", 0)
+            t1 = ds.get("t1", 0)
+            t2 = ds.get("t2", 0)
+            t3 = ds.get("t3", 0)
+            domain_label = domain.replace("_", " ").title()
+            click.echo(
+                f"  {domain_label:<22} {score}/100  ({gc} guidelines, {t1} T1, {t2} T2, {t3} T3)"
+            )
+    elif util_result:
+        # Provider found only in utilization_scores (no ACOG data)
+        click.echo(f"\n{util_result['provider_name']} (PROVIDER: {util_result['npi']})")
+        click.echo("=" * 50)
+        click.echo(f"ACOG Composite Score: N/A (no facility affiliation)\n")
 
     if util_result:
         click.echo(f"\nUtilization Scores:")
