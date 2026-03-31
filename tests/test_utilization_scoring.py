@@ -47,3 +47,89 @@ def test_insert_and_query_utilization_score(conn):
     assert result["overall_composite"] == 70.1
     parsed = json.loads(result["detail_json"])
     assert parsed["peer_comparison"]["score"] == 85.0
+
+
+from pipeline.utilization_common import (
+    build_peer_cohort,
+    get_provider_total_services,
+    classify_hcpcs,
+    detect_subspecialist,
+    compute_percentile,
+)
+
+
+def test_get_provider_total_services():
+    rows = [
+        {"Tot_Srvcs": "100", "HCPCS_Cd": "99213"},
+        {"Tot_Srvcs": "50", "HCPCS_Cd": "99214"},
+    ]
+    assert get_provider_total_services(rows) == 150
+
+
+def test_classify_hcpcs_office_visit():
+    assert classify_hcpcs("99213") == "Office Visits"
+    assert classify_hcpcs("99204") == "Office Visits"
+
+
+def test_classify_hcpcs_obstetric():
+    assert classify_hcpcs("59400") == "Obstetric Care"
+    assert classify_hcpcs("59510") == "Obstetric Care"
+
+
+def test_classify_hcpcs_ultrasound():
+    assert classify_hcpcs("76830") == "Ultrasound"
+    assert classify_hcpcs("76805") == "Ultrasound"
+
+
+def test_classify_hcpcs_gyn_procedures():
+    assert classify_hcpcs("58558") == "GYN Procedures"
+    assert classify_hcpcs("57452") == "GYN Procedures"
+
+
+def test_classify_hcpcs_screening():
+    assert classify_hcpcs("G0101") == "Screening & POC"
+    assert classify_hcpcs("Q0091") == "Screening & POC"
+
+
+def test_classify_hcpcs_antepartum():
+    assert classify_hcpcs("59025") == "Antepartum Surveillance"
+
+
+def test_classify_hcpcs_unknown():
+    assert classify_hcpcs("00000") == "Other"
+
+
+def test_build_peer_cohort_filters_by_min_services():
+    data = [
+        {"Rndrng_NPI": "111", "Tot_Srvcs": "80", "Rndrng_Prvdr_Ent_Cd": "I"},
+        {"Rndrng_NPI": "111", "Tot_Srvcs": "30", "Rndrng_Prvdr_Ent_Cd": "I"},
+        {"Rndrng_NPI": "222", "Tot_Srvcs": "40", "Rndrng_Prvdr_Ent_Cd": "I"},
+    ]
+    cohort = build_peer_cohort(data, min_services=100)
+    assert "111" in cohort
+    assert "222" not in cohort
+
+
+def test_build_peer_cohort_excludes_organizations():
+    data = [
+        {"Rndrng_NPI": "111", "Tot_Srvcs": "200", "Rndrng_Prvdr_Ent_Cd": "O"},
+    ]
+    cohort = build_peer_cohort(data, min_services=100)
+    assert "111" not in cohort
+
+
+def test_detect_subspecialist():
+    nppes = [
+        {"npi": "111", "taxonomy_code": "207V00000X"},
+        {"npi": "222", "taxonomy_code": "207VM0101X"},
+    ]
+    assert detect_subspecialist("111", nppes) == (False, "")
+    assert detect_subspecialist("222", nppes) == (True, "Maternal-Fetal Medicine")
+    assert detect_subspecialist("999", nppes) == (False, "")
+
+
+def test_compute_percentile():
+    dist = [10, 20, 30, 40, 50]
+    assert compute_percentile(10, dist) == pytest.approx(0.0, abs=0.15)
+    assert compute_percentile(50, dist) == pytest.approx(1.0, abs=0.15)
+    assert compute_percentile(30, dist) == pytest.approx(0.5, abs=0.15)
