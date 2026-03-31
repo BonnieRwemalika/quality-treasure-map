@@ -399,3 +399,31 @@ def test_billing_quality_single_code_dominance():
     }
     results = score_billing_quality(cohort)
     assert "R3" in results["A"]["triggered_red_flags"]
+
+
+from pipeline.utilization_scoring import score_all_utilization
+
+
+def test_score_all_utilization(conn):
+    billing_data = [
+        {"Rndrng_NPI": "111", "HCPCS_Cd": "99213", "Tot_Srvcs": "200",
+         "Tot_Benes": "180", "Rndrng_Prvdr_Ent_Cd": "I",
+         "Avg_Sbmtd_Chrg": "150", "Avg_Mdcr_Alowd_Amt": "80",
+         "Avg_Mdcr_Pymt_Amt": "65",
+         "Rndrng_Prvdr_Last_Org_Name": "Smith",
+         "Rndrng_Prvdr_First_Name": "Jane"},
+        {"Rndrng_NPI": "111", "HCPCS_Cd": "G0101", "Tot_Srvcs": "50",
+         "Tot_Benes": "50", "Rndrng_Prvdr_Ent_Cd": "I",
+         "Avg_Sbmtd_Chrg": "80", "Avg_Mdcr_Alowd_Amt": "45",
+         "Avg_Mdcr_Pymt_Amt": "35",
+         "Rndrng_Prvdr_Last_Org_Name": "Smith",
+         "Rndrng_Prvdr_First_Name": "Jane"},
+    ]
+    nppes_data = [{"npi": "111", "taxonomy_code": "207V00000X"}]
+    count = score_all_utilization(conn, billing_data, nppes_data, state="MA")
+    assert count == 1
+    result = get_utilization_score(conn, "111")
+    assert result is not None
+    assert result["peer_comparison_score"] is not None
+    assert result["volume_adequacy_score"] is not None
+    assert result["billing_quality_score"] is not None
