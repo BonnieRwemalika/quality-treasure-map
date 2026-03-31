@@ -273,3 +273,42 @@ def test_volume_adequacy_no_detected():
     }
     results = score_volume_adequacy(cohort)
     assert results["A"]["score"] == 50.0
+
+
+from pipeline.payer_diversity import score_payer_diversity
+
+
+def test_payer_diversity_dual_payer():
+    cohort = {
+        "A": _make_billing("A", [
+            ("99213", 100), ("99214", 50), ("G0101", 30), ("76830", 15),
+            ("58558", 10), ("59400", 5),
+        ]),
+    }
+    nppes_npis = {"A", "B", "C"}
+    results = score_payer_diversity(cohort, nppes_npis)
+    assert results["A"]["score"] > 50.0
+    assert results["A"]["is_single_payer"] is False
+
+
+def test_payer_diversity_single_payer_medicare():
+    cohort = {
+        "X": _make_billing("X", [("99213", 100)]),
+    }
+    nppes_npis = {"Y", "Z"}
+    results = score_payer_diversity(cohort, nppes_npis)
+    assert results["X"]["score"] == 50.0
+    assert results["X"]["is_single_payer"] is True
+
+
+def test_payer_diversity_p90_cap():
+    cohort = {
+        "A": _make_billing("A", [
+            ("99213", 100), ("59400", 10), ("59025", 5),
+            ("76830", 15), ("58558", 10), ("G0101", 30),
+        ]),
+        "B": _make_billing("B", [("99213", 80), ("G0101", 20)]),
+    }
+    nppes_npis = {"A", "B"}
+    results = score_payer_diversity(cohort, nppes_npis)
+    assert results["A"]["score"] >= results["B"]["score"]
