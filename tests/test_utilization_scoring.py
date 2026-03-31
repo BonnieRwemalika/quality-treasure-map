@@ -312,3 +312,90 @@ def test_payer_diversity_p90_cap():
     nppes_npis = {"A", "B"}
     results = score_payer_diversity(cohort, nppes_npis)
     assert results["A"]["score"] >= results["B"]["score"]
+
+
+from pipeline.billing_quality import score_billing_quality
+
+
+def test_billing_quality_normal_provider():
+    cohort = {
+        "A": [
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "99213", "Tot_Srvcs": "200",
+             "Tot_Benes": "180", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "150", "Avg_Mdcr_Alowd_Amt": "80",
+             "Avg_Mdcr_Pymt_Amt": "65"},
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "99214", "Tot_Srvcs": "100",
+             "Tot_Benes": "90", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "200", "Avg_Mdcr_Alowd_Amt": "110",
+             "Avg_Mdcr_Pymt_Amt": "90"},
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "G0101", "Tot_Srvcs": "50",
+             "Tot_Benes": "50", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "80", "Avg_Mdcr_Alowd_Amt": "45",
+             "Avg_Mdcr_Pymt_Amt": "35"},
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "Q0091", "Tot_Srvcs": "45",
+             "Tot_Benes": "45", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "50", "Avg_Mdcr_Alowd_Amt": "28",
+             "Avg_Mdcr_Pymt_Amt": "22"},
+        ],
+        "B": [
+            {"Rndrng_NPI": "B", "HCPCS_Cd": "99213", "Tot_Srvcs": "180",
+             "Tot_Benes": "160", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "145", "Avg_Mdcr_Alowd_Amt": "78",
+             "Avg_Mdcr_Pymt_Amt": "63"},
+            {"Rndrng_NPI": "B", "HCPCS_Cd": "99214", "Tot_Srvcs": "120",
+             "Tot_Benes": "100", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "195", "Avg_Mdcr_Alowd_Amt": "108",
+             "Avg_Mdcr_Pymt_Amt": "88"},
+            {"Rndrng_NPI": "B", "HCPCS_Cd": "G0101", "Tot_Srvcs": "40",
+             "Tot_Benes": "40", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "78", "Avg_Mdcr_Alowd_Amt": "44",
+             "Avg_Mdcr_Pymt_Amt": "34"},
+        ],
+    }
+    results = score_billing_quality(cohort)
+    assert "A" in results
+    assert 0 <= results["A"]["score"] <= 100
+    assert "charge_score" in results["A"]
+    assert "ratio_score" in results["A"]
+    assert "charge_ratio" in results["A"]
+    assert "triggered_red_flags" in results["A"]
+
+
+def test_billing_quality_upcoding_detected():
+    cohort = {
+        "A": [
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "99215", "Tot_Srvcs": "300",
+             "Tot_Benes": "250", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "300", "Avg_Mdcr_Alowd_Amt": "160",
+             "Avg_Mdcr_Pymt_Amt": "130"},
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "99213", "Tot_Srvcs": "50",
+             "Tot_Benes": "45", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "150", "Avg_Mdcr_Alowd_Amt": "80",
+             "Avg_Mdcr_Pymt_Amt": "65"},
+        ],
+        "B": [
+            {"Rndrng_NPI": "B", "HCPCS_Cd": "99213", "Tot_Srvcs": "200",
+             "Tot_Benes": "180", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "150", "Avg_Mdcr_Alowd_Amt": "80",
+             "Avg_Mdcr_Pymt_Amt": "65"},
+        ],
+    }
+    results = score_billing_quality(cohort)
+    assert "R1" in results["A"]["triggered_red_flags"]
+
+
+def test_billing_quality_single_code_dominance():
+    cohort = {
+        "A": [
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "99213", "Tot_Srvcs": "500",
+             "Tot_Benes": "400", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "150", "Avg_Mdcr_Alowd_Amt": "80",
+             "Avg_Mdcr_Pymt_Amt": "65"},
+            {"Rndrng_NPI": "A", "HCPCS_Cd": "G0101", "Tot_Srvcs": "20",
+             "Tot_Benes": "20", "Rndrng_Prvdr_Ent_Cd": "I",
+             "Avg_Sbmtd_Chrg": "80", "Avg_Mdcr_Alowd_Amt": "45",
+             "Avg_Mdcr_Pymt_Amt": "35"},
+        ],
+    }
+    results = score_billing_quality(cohort)
+    assert "R3" in results["A"]["triggered_red_flags"]
