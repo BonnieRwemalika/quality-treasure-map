@@ -235,3 +235,41 @@ def test_score_peer_comparison_narrow_provider():
     }
     results = score_peer_comparison(cohort)
     assert results["B"]["score"] < results["A"]["score"]
+
+
+from pipeline.volume_adequacy import score_volume_adequacy, VOLUME_CATEGORIES
+
+
+def test_volume_categories_defined():
+    assert len(VOLUME_CATEGORIES) == 10
+    assert "Colposcopy" in VOLUME_CATEGORIES
+    assert "Obstetric Deliveries" in VOLUME_CATEGORIES
+
+
+def test_volume_adequacy_all_ok():
+    cohort = {
+        "A": _make_billing("A", [("G0101", 100), ("57452", 30), ("58558", 20)]),
+        "B": _make_billing("B", [("G0101", 80), ("57452", 25), ("58558", 15)]),
+    }
+    results = score_volume_adequacy(cohort)
+    assert results["A"]["score"] == 100.0
+    assert results["A"]["ok_count"] == results["A"]["detected_count"]
+
+
+def test_volume_adequacy_trace_billing():
+    cohort = {
+        "A": _make_billing("A", [("G0101", 100), ("57452", 30)]),
+        "B": _make_billing("B", [("G0101", 80), ("57452", 30)]),
+        "C": _make_billing("C", [("G0101", 90), ("57452", 2)]),
+    }
+    results = score_volume_adequacy(cohort)
+    assert results["C"]["score"] < 100.0
+    assert results["C"]["flag_count"] >= 1
+
+
+def test_volume_adequacy_no_detected():
+    cohort = {
+        "A": _make_billing("A", [("99999", 100)]),
+    }
+    results = score_volume_adequacy(cohort)
+    assert results["A"]["score"] == 50.0
