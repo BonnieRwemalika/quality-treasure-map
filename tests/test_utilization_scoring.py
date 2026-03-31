@@ -178,3 +178,60 @@ def test_cms_adapter_fetch_from_cache(tmp_path):
     result = adapter.fetch(force_refresh=False)
     assert len(result) == 1
     assert result[0]["Rndrng_NPI"] == "111"
+
+
+def _make_billing(npi, codes_with_services):
+    return [
+        {"Rndrng_NPI": npi, "HCPCS_Cd": code, "Tot_Srvcs": str(svc),
+         "Tot_Benes": str(svc), "Rndrng_Prvdr_Ent_Cd": "I",
+         "Avg_Sbmtd_Chrg": "100", "Avg_Mdcr_Alowd_Amt": "50",
+         "Avg_Mdcr_Pymt_Amt": "40"}
+        for code, svc in codes_with_services
+    ]
+
+
+from pipeline.peer_comparison import score_peer_comparison, build_reference_set
+
+
+def test_build_reference_set():
+    cohort = {
+        "A": _make_billing("A", [("99213", 100), ("99214", 50), ("G0101", 30)]),
+        "B": _make_billing("B", [("99213", 80), ("G0101", 20)]),
+        "C": _make_billing("C", [("99213", 60), ("99214", 40), ("76830", 10)]),
+    }
+    ref = build_reference_set(cohort, min_prevalence=0.5)
+    assert "99213" in ref
+    assert "G0101" in ref
+    assert "99214" in ref
+    assert "76830" not in ref
+
+
+def test_score_peer_comparison_full_scope():
+    cohort = {
+        "A": _make_billing("A", [
+            ("99213", 100), ("99214", 50), ("G0101", 30), ("Q0091", 20),
+            ("76830", 15), ("58558", 10),
+        ]),
+        "B": _make_billing("B", [
+            ("99213", 80), ("99214", 40), ("G0101", 25), ("Q0091", 15),
+            ("76830", 12), ("58558", 8),
+        ]),
+    }
+    results = score_peer_comparison(cohort)
+    assert "A" in results
+    assert 0 <= results["A"]["score"] <= 100
+    assert "code_coverage" in results["A"]
+    assert "category_coverage" in results["A"]
+    assert "volume_concordance" in results["A"]
+
+
+def test_score_peer_comparison_narrow_provider():
+    cohort = {
+        "A": _make_billing("A", [
+            ("99213", 100), ("99214", 50), ("G0101", 30), ("Q0091", 20),
+            ("76830", 15), ("58558", 10),
+        ]),
+        "B": _make_billing("B", [("99213", 80)]),
+    }
+    results = score_peer_comparison(cohort)
+    assert results["B"]["score"] < results["A"]["score"]
